@@ -1,8 +1,0 @@
-Apéndice N - Máquina dispensadora de refresco en la DE10-Lite (MAX 10)
-
-Quartus en Windows: abrir refresco_de10lite.qpf, Start Compilation (Ctrl+L) y
-Tools > Programmer con output_files/refresco_de10lite.sof (USB-Blaster, JTAG).
-Necesita el soporte de dispositivos MAX 10 instalado en Quartus.
-
-Simulación (ModelSim):  cd <carpeta>/sim   y luego   do sim_refresco.do
-Uso: subir un solo switch SW0..SW3 (5, 10, 25, 50 c) y presionar KEY1. KEY0 = reset.
