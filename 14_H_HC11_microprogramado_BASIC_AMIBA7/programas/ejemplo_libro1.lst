@@ -1,0 +1,20 @@
+                   * Ejemplo ilustrativo 1 del Apéndice B (Savage & Vázquez)
+                   * Memoria de 64 bytes en el libro; aquí la RAM es de 1 KB (espejo en 64 KB).
+0001                       ORG   $0001
+0001  8E 00 3F             LDS   #$003F      ; apuntador de pila
+0004  86 36        INI     LDAA  #$36
+0006  C6 7F                LDAB  #$7F
+0008  1B                   ABA               ; A = A + B = $B5
+0009  B7 00 2D             STAA  $002D
+000C  BD 00 17             JSR   SUB1
+000F  B0 00 2F             SUBA  $002F       ; A = $6A - $80 = $EA
+0012  B7 00 2E             STAA  $002E
+0015  20 ED                BRA   INI
+0017  48           SUB1    ASLA              ; A = $6A
+0018  39                   RTS
+                   
+002F                       ORG   $002F
+002F  80                   FCB   $80
+                   
+FFFE                       ORG   $FFFE       ; vector de reset (espejo en $3FE)
+FFFE  00 01                FDB   $0001

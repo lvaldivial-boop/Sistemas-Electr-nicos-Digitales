@@ -1,0 +1,11 @@
+                   * Ejemplo ilustrativo 2 del Apéndice B (Savage & Vázquez)
+0001                       ORG   $0001
+0001  8E 00 3F             LDS   #$003F
+0004  86 05        INI     LDAA  #$05
+0006  C6 07                LDAB  #$07
+0008  3D                   MUL               ; D = 5 * 7 = $0023
+0009  8F                   XGDX              ; X = $0023
+000A  20 F8                BRA   INI
+                   
+FFFE                       ORG   $FFFE
+FFFE  00 01                FDB   $0001

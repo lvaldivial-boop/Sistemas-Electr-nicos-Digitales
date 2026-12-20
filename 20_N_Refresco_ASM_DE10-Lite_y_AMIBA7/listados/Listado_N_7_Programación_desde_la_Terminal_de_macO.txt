@@ -1,0 +1,4 @@
+cd <carpeta compartida FPGA>
+openFPGALoader --scan-usb          # debe mostrar FTDI2232  INTESC  AMIBA7
+openFPGALoader -c ft2232 --detect  # debe mostrar xilinx spartan7 xc7s25
+openFPGALoader -c ft2232 amiba7_refresco_top.bit

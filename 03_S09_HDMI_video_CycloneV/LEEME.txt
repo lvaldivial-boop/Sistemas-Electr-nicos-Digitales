@@ -1,0 +1,27 @@
+Sesión 9 · Video por HDMI con el ADV7513
+========================================
+
+Tarjeta:      Cyclone V GX Starter Kit
+Video:        https://youtu.be/--EenzF_7q0
+Manual:       manual de prácticas v9, Sesión 9
+
+ARCHIVOS
+  (esta carpeta): hdmi_cfg.vhd, hdmi_pattern.sdc, hdmi_pattern.vhd, i2c_wr.vhd, sim_video.do, video_gen.vhd, video_gen_tb.vhd
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige esta misma carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_video.do
+  3. Resultado esperado: el banco revisa los tiempos de 640x480 y termina con OK.
+
+SINTETIZAR Y PROGRAMAR (Quartus Prime Lite 18.1, Windows)
+  1. File > Open Project... y elige hdmi_pattern.qpf. El dispositivo, la entidad superior, los
+     archivos y los pines ya vienen en el .qsf; no hay que asignar nada a mano.
+  2. Processing > Start Compilation (2 a 5 minutos).
+  3. Tools > Programmer: Hardware Setup = USB-Blaster, Mode = JTAG, Add File =
+     output_files/hdmi_pattern.sof, marca Program/Configure y Start.
+
+PROBAR EN LA TARJETA
+  Monitor HDMI: aparece el patrón; SW eligen patrón y color, KEY1 a KEY3 mueven el cuadrado.
+

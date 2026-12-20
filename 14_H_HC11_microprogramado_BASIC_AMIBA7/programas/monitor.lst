@@ -1,0 +1,545 @@
+                   * ==========================================================================
+                   *  monitor.asm  -  Monitor por puerto serie para la computadora HC11
+                   *                  (AMIBA 7, PuTTY a 9600 8N1).   Programa cargado por defecto.
+                   *
+                   *  Comandos (se escriben en PuTTY y se terminan con Enter):
+                   *     H  o  ?          ayuda
+                   *     D [dir]          muestra 64 bytes a partir de dir (sin dir: continúa)
+                   *     M dir            modifica memoria: muestra "dir valor", escriba un
+                   *                      byte hex + Enter para cambiarlo, sólo Enter para
+                   *                      avanzar, "." + Enter para terminar
+                   *     G dir            ejecuta el programa en dir (JSR). Regresa con RTS o SWI
+                   *     L                carga un archivo S19 (pegarlo en PuTTY con clic derecho)
+                   *     B                entra al intérprete BASIC ($1100, ver basic.asm)
+                   *
+                   *  Mapa de memoria (RAM de 32 KB, $0000-$7FFF):
+                   *     $0000-$007F  variables del monitor      $0080-$00FF  pila del monitor
+                   *     $0100-$09FF  programas del usuario      $0A00-$0FFF  monitor
+                   *     $1000-$10FF  puertos de E/S             $1100-$7FEF  programas / datos
+                   *     $7FF0-$7FFF  vectores ($FFF0-$FFFF se reflejan aquí)
+                   *
+                   *  Rutinas para el usuario (tabla de saltos fija en $0A00):
+                   *     $0A00 MONITOR  regresa al monitor        $0A03 OUTCH   A -> PuTTY
+                   *     $0A06 INCH     espera tecla -> A          $0A09 OUTSTR  X -> cadena (fin 0)
+                   *     $0A0C OUTHEX   A en hex                   $0A0F CRLF    salto de línea
+                   *     $0A12 LCDCMD   A -> comando LCD           $0A15 LCDCHR  A -> carácter LCD
+                   *  Pseudo-vectores (el usuario escribe la dirección de su rutina):
+                   *     $0040 UVIRQ  (IRQ)     $0042 UVXIRQ  (XIRQ)    -- terminan con RTI
+                   * ==========================================================================
+                   PORTA   EQU   $1000
+                   DISPB   EQU   $1004
+                   DISPH   EQU   $1005
+                   LCDC    EQU   $1010
+                   LCDD    EQU   $1011
+                   SCSR    EQU   $102E
+                   SCDR    EQU   $102F
+                   
+                   * ---- variables del monitor
+                   VALOR   EQU   $0000         ; 2 bytes: número leído
+                   TMP     EQU   $0002         ; 2 bytes
+                   ULTDIR  EQU   $0004         ; 2 bytes: siguiente dirección de D
+                   NDIG    EQU   $0006
+                   CNTL    EQU   $0007
+                   CNTB    EQU   $0008
+                   LCNT    EQU   $0009
+                   CHK     EQU   $000A
+                   ERRS    EQU   $000B
+                   TMPB    EQU   $000C
+                   LINEA   EQU   $0010         ; 24 bytes: línea de comando
+                   UVIRQ   EQU   $0040
+                   UVXIRQ  EQU   $0042
+                   PILA    EQU   $00FF
+                   
+0A00                       ORG   $0A00
+                   * ---- tabla de saltos
+0A00  7E 0A 18             JMP   MONITOR       ; $0A00
+0A03  7E 0C 60             JMP   OUTCH         ; $0A03
+0A06  7E 0C 6B             JMP   INCH          ; $0A06
+0A09  7E 0C 84             JMP   OUTSTR        ; $0A09
+0A0C  7E 0C A3             JMP   OUTHEX        ; $0A0C
+0A0F  7E 0C 8F             JMP   CRLF          ; $0A0F
+0A12  7E 0D 73             JMP   LCDCMD        ; $0A12
+0A15  7E 0D 7A             JMP   LCDCHR        ; $0A15
+                   
+                   * ==========================================================================
+0A18  8E 00 FF     MONITOR LDS   #PILA
+0A1B  CE 0C 5F             LDX   #RTIDEF       ; pseudo-vectores por omisión
+0A1E  FF 00 40             STX   UVIRQ
+0A21  FF 00 42             STX   UVXIRQ
+0A24  CE 01 00             LDX   #$0100
+0A27  FF 00 04             STX   ULTDIR
+0A2A  7F 10 05             CLR   DISPH
+0A2D  7F 10 04             CLR   DISPB
+0A30  CE 0D A0             LDX   #MBANNER
+0A33  BD 0C 84             JSR   OUTSTR
+0A36  86 01                LDAA  #$01          ; LCD: borrar y escribir la línea 1
+0A38  BD 0D 73             JSR   LCDCMD
+0A3B  CE 0E 05             LDX   #MLCD
+0A3E  BD 0D 81             JSR   LCDSTR
+                   
+0A41  8E 00 FF     PROMPT  LDS   #PILA
+0A44  BD 0D 8C             JSR   LCDL2         ; limpia la línea 2 del LCD
+0A47  CE 0E 16             LDX   #MPROMPT
+0A4A  BD 0C 84             JSR   OUTSTR
+0A4D  BD 0D 0C             JSR   GETLINE
+0A50  CE 00 10             LDX   #LINEA
+0A53  BD 0C D2             JSR   SKIPSP
+0A56  A6 00                LDAA  0,X
+0A58  27 E7                BEQ   PROMPT
+0A5A  08                   INX
+0A5B  81 44                CMPA  #'D'
+0A5D  26 03                BNE   P1
+0A5F  7E 0A 96             JMP   CMDD
+0A62  81 4D        P1      CMPA  #'M'
+0A64  26 03                BNE   P2
+0A66  7E 0A DB             JMP   CMDM
+0A69  81 47        P2      CMPA  #'G'
+0A6B  26 03                BNE   P3
+0A6D  7E 0B 22             JMP   CMDG
+0A70  81 4C        P3      CMPA  #'L'
+0A72  26 03                BNE   P4
+0A74  7E 0B 3B             JMP   CMDL
+0A77  81 42        P4      CMPA  #'B'
+0A79  26 03                BNE   P5
+0A7B  7E 11 00             JMP   $1100         ; intérprete BASIC (si está cargado)
+0A7E  81 48        P5      CMPA  #'H'
+0A80  27 0C                BEQ   CMDH
+0A82  81 3F                CMPA  #'?'
+0A84  27 08                BEQ   CMDH
+0A86  CE 0E 1B     ERROR   LDX   #MERROR
+0A89  BD 0C 84             JSR   OUTSTR
+0A8C  20 B3                BRA   PROMPT
+                   
+0A8E  CE 0E 1D     CMDH    LDX   #MAYUDA
+0A91  BD 0C 84             JSR   OUTSTR
+0A94  20 AB                BRA   PROMPT
+                   
+                   * ---- D [dir] : volcado de 64 bytes ---------------------------------------
+0A96  BD 0C D2     CMDD    JSR   SKIPSP
+0A99  BD 0C DC             JSR   GETHEX
+0A9C  24 06                BCC   CD0
+0A9E  FE 00 04             LDX   ULTDIR
+0AA1  FF 00 00             STX   VALOR
+0AA4  FE 00 00     CD0     LDX   VALOR
+0AA7  86 04                LDAA  #4
+0AA9  B7 00 07             STAA  CNTL
+0AAC  FF 00 02     CDL     STX   TMP
+0AAF  FC 00 02             LDD   TMP
+0AB2  BD 0C 9E             JSR   OUT4HX
+0AB5  86 3A                LDAA  #':'
+0AB7  BD 0C 60             JSR   OUTCH
+0ABA  86 10                LDAA  #16
+0ABC  B7 00 08             STAA  CNTB
+0ABF  BD 0C 99     CDB     JSR   OUTSP
+0AC2  A6 00                LDAA  0,X
+0AC4  BD 0C A3             JSR   OUTHEX
+0AC7  08                   INX
+0AC8  7A 00 08             DEC   CNTB
+0ACB  26 F2                BNE   CDB
+0ACD  BD 0C 8F             JSR   CRLF
+0AD0  7A 00 07             DEC   CNTL
+0AD3  26 D7                BNE   CDL
+0AD5  FF 00 04             STX   ULTDIR
+0AD8  7E 0A 41             JMP   PROMPT
+                   
+                   * ---- M dir : modificar memoria --------------------------------------------
+0ADB  BD 0C D2     CMDM    JSR   SKIPSP
+0ADE  BD 0C DC             JSR   GETHEX
+0AE1  24 03                BCC   *+5
+0AE3  7E 0A 86             JMP   ERROR
+0AE6  FE 00 00             LDX   VALOR
+0AE9  FF 00 02     CM1     STX   TMP
+0AEC  FC 00 02             LDD   TMP
+0AEF  BD 0C 9E             JSR   OUT4HX
+0AF2  BD 0C 99             JSR   OUTSP
+0AF5  A6 00                LDAA  0,X
+0AF7  BD 0C A3             JSR   OUTHEX
+0AFA  BD 0C 99             JSR   OUTSP
+0AFD  3C                   PSHX
+0AFE  BD 0D 0C             JSR   GETLINE
+0B01  CE 00 10             LDX   #LINEA
+0B04  BD 0C D2             JSR   SKIPSP
+0B07  A6 00                LDAA  0,X
+0B09  81 2E                CMPA  #'.'
+0B0B  27 0E                BEQ   CMFIN
+0B0D  BD 0C DC             JSR   GETHEX
+0B10  38                   PULX
+0B11  25 05                BCS   CM2           ; sin número: no cambia
+0B13  B6 00 01             LDAA  VALOR+1
+0B16  A7 00                STAA  0,X
+0B18  08           CM2     INX
+0B19  20 CE                BRA   CM1
+0B1B  38           CMFIN   PULX
+0B1C  FF 00 04             STX   ULTDIR
+0B1F  7E 0A 41             JMP   PROMPT
+                   
+                   * ---- G dir : ejecutar ------------------------------------------------------
+0B22  BD 0C D2     CMDG    JSR   SKIPSP
+0B25  BD 0C DC             JSR   GETHEX
+0B28  24 03                BCC   *+5
+0B2A  7E 0A 86             JMP   ERROR
+0B2D  FE 00 00             LDX   VALOR
+0B30  AD 00                JSR   0,X
+0B32  CE 0E FA             LDX   #MFIN         ; el programa regresó con RTS
+0B35  BD 0C 84             JSR   OUTSTR
+0B38  7E 0A 41             JMP   PROMPT
+                   
+                   * ---- L : cargar S19 --------------------------------------------------------
+0B3B  CE 0E BE     CMDL    LDX   #MCARGA
+0B3E  BD 0C 84             JSR   OUTSTR
+0B41  7F 00 0B             CLR   ERRS
+0B44  BD 0C 6B     CL0     JSR   INCH          ; busca el inicio de registro 'S'
+0B47  BD 0C 79             JSR   UPCASE
+0B4A  81 53                CMPA  #'S'
+0B4C  26 F6                BNE   CL0
+0B4E  BD 0C 6B             JSR   INCH
+0B51  81 39                CMPA  #'9'
+0B53  27 42                BEQ   CLFIN
+0B55  81 31                CMPA  #'1'
+0B57  26 EB                BNE   CL0           ; ignora S0, S5, ...
+0B59  7F 00 0A             CLR   CHK
+0B5C  BD 0B B9             JSR   GETBYT        ; cuenta
+0B5F  80 03                SUBA  #3
+0B61  B7 00 08             STAA  CNTB
+0B64  BD 0B B9             JSR   GETBYT        ; dirección
+0B67  B7 00 02             STAA  TMP
+0B6A  BD 0B B9             JSR   GETBYT
+0B6D  B7 00 03             STAA  TMP+1
+0B70  FE 00 02             LDX   TMP
+0B73  7D 00 08     CL1     TST   CNTB
+0B76  27 0B                BEQ   CL2
+0B78  BD 0B B9             JSR   GETBYT
+0B7B  A7 00                STAA  0,X
+0B7D  08                   INX
+0B7E  7A 00 08             DEC   CNTB
+0B81  20 F0                BRA   CL1
+0B83  BD 0B B9     CL2     JSR   GETBYT        ; suma de verificación
+0B86  B6 00 0A             LDAA  CHK
+0B89  81 FF                CMPA  #$FF
+0B8B  27 03                BEQ   CL3
+0B8D  7C 00 0B             INC   ERRS
+0B90  86 2E        CL3     LDAA  #'.'
+0B92  BD 0C 60             JSR   OUTCH
+0B95  20 AD                BRA   CL0
+0B97  BD 0C 6B     CLFIN   JSR   INCH          ; descarta el resto de la línea S9
+0B9A  81 0D                CMPA  #$0D
+0B9C  27 04                BEQ   CLF2
+0B9E  81 0A                CMPA  #$0A
+0BA0  26 F5                BNE   CLFIN
+0BA2  7D 00 0B     CLF2    TST   ERRS
+0BA5  26 09                BNE   CLERR
+0BA7  CE 0E D8             LDX   #MOK
+0BAA  BD 0C 84             JSR   OUTSTR
+0BAD  7E 0A 41             JMP   PROMPT
+0BB0  CE 0E E3     CLERR   LDX   #MERRS19
+0BB3  BD 0C 84             JSR   OUTSTR
+0BB6  7E 0A 41             JMP   PROMPT
+                   
+0BB9  BD 0C 6B     GETBYT  JSR   INCH          ; dos dígitos hex -> A, se suman a CHK
+0BBC  BD 0C B9             JSR   HEXVAL
+0BBF  25 1B                BCS   GBERR
+0BC1  48                   ASLA
+0BC2  48                   ASLA
+0BC3  48                   ASLA
+0BC4  48                   ASLA
+0BC5  B7 00 0C             STAA  TMPB
+0BC8  BD 0C 6B             JSR   INCH
+0BCB  BD 0C B9             JSR   HEXVAL
+0BCE  25 0C                BCS   GBERR
+0BD0  BA 00 0C             ORAA  TMPB
+0BD3  36                   PSHA
+0BD4  BB 00 0A             ADDA  CHK
+0BD7  B7 00 0A             STAA  CHK
+0BDA  32                   PULA
+0BDB  39                   RTS
+0BDC  7C 00 0B     GBERR   INC   ERRS
+0BDF  4F                   CLRA
+0BE0  39                   RTS
+                   
+                   * ---- SWI / opcode ilegal: muestra los registros y regresa al monitor -------
+0BE1  30           RSWI    TSX                 ; X -> CCR apilado
+0BE2  FF 00 02             STX   TMP
+0BE5  CE 0F 0D             LDX   #MSWI
+0BE8  BD 0C 84             JSR   OUTSTR
+0BEB  FE 00 02             LDX   TMP
+0BEE  A6 07                LDAA  7,X           ; PC
+0BF0  E6 08                LDAB  8,X
+0BF2  BD 0C 9E             JSR   OUT4HX
+0BF5  CE 0F 17             LDX   #MRA
+0BF8  BD 0C 84             JSR   OUTSTR
+0BFB  FE 00 02             LDX   TMP
+0BFE  A6 02                LDAA  2,X           ; A
+0C00  BD 0C A3             JSR   OUTHEX
+0C03  CE 0F 1B             LDX   #MRB
+0C06  BD 0C 84             JSR   OUTSTR
+0C09  FE 00 02             LDX   TMP
+0C0C  A6 01                LDAA  1,X           ; B
+0C0E  BD 0C A3             JSR   OUTHEX
+0C11  CE 0F 1F             LDX   #MRX
+0C14  BD 0C 84             JSR   OUTSTR
+0C17  FE 00 02             LDX   TMP
+0C1A  A6 03                LDAA  3,X           ; X
+0C1C  E6 04                LDAB  4,X
+0C1E  BD 0C 9E             JSR   OUT4HX
+0C21  CE 0F 23             LDX   #MRY
+0C24  BD 0C 84             JSR   OUTSTR
+0C27  FE 00 02             LDX   TMP
+0C2A  A6 05                LDAA  5,X           ; Y
+0C2C  E6 06                LDAB  6,X
+0C2E  BD 0C 9E             JSR   OUT4HX
+0C31  CE 0F 27             LDX   #MRC
+0C34  BD 0C 84             JSR   OUTSTR
+0C37  FE 00 02             LDX   TMP
+0C3A  A6 00                LDAA  0,X           ; CCR
+0C3C  BD 0C A3             JSR   OUTHEX
+0C3F  CE 0F 2D             LDX   #MRS
+0C42  BD 0C 84             JSR   OUTSTR
+0C45  FC 00 02             LDD   TMP           ; SP antes del SWI = TMP + 8
+0C48  CB 08                ADDB  #8
+0C4A  89 00                ADCA  #0
+0C4C  BD 0C 9E             JSR   OUT4HX
+0C4F  BD 0C 8F             JSR   CRLF
+0C52  7E 0A 41             JMP   PROMPT
+                   
+                   * ---- interrupciones: saltan a los pseudo-vectores --------------------------
+0C55  FE 00 40     RIRQ    LDX   UVIRQ
+0C58  6E 00                JMP   0,X
+0C5A  FE 00 42     RXIRQ   LDX   UVXIRQ
+0C5D  6E 00                JMP   0,X
+0C5F  3B           RTIDEF  RTI
+                   
+                   * ==========================================================================
+                   *  Rutinas de E/S
+                   * ==========================================================================
+0C60  37           OUTCH   PSHB                ; A -> puerto serie
+0C61  F6 10 2E     OUTC1   LDAB  SCSR
+0C64  2A FB                BPL   OUTC1         ; espera TDRE (bit 7)
+0C66  B7 10 2F             STAA  SCDR
+0C69  33                   PULB
+0C6A  39                   RTS
+                   
+0C6B  B6 10 2E     INCH    LDAA  SCSR          ; espera un carácter -> A
+0C6E  84 20                ANDA  #$20          ; RDRF
+0C70  27 F9                BEQ   INCH
+0C72  B6 10 2F             LDAA  SCDR
+0C75  B7 10 00             STAA  PORTA         ; muestra el código en los LEDs
+0C78  39                   RTS
+                   
+0C79  81 61        UPCASE  CMPA  #'a'
+0C7B  25 06                BCS   UP9
+0C7D  81 7B                CMPA  #'z'+1
+0C7F  24 02                BCC   UP9
+0C81  80 20                SUBA  #$20
+0C83  39           UP9     RTS
+                   
+0C84  A6 00        OUTSTR  LDAA  0,X           ; X -> cadena terminada en 0
+0C86  27 06                BEQ   OS9
+0C88  BD 0C 60             JSR   OUTCH
+0C8B  08                   INX
+0C8C  20 F6                BRA   OUTSTR
+0C8E  39           OS9     RTS
+                   
+0C8F  86 0D        CRLF    LDAA  #$0D
+0C91  BD 0C 60             JSR   OUTCH
+0C94  86 0A                LDAA  #$0A
+0C96  7E 0C 60             JMP   OUTCH
+                   
+0C99  86 20        OUTSP   LDAA  #$20
+0C9B  7E 0C 60             JMP   OUTCH
+                   
+0C9E  37           OUT4HX  PSHB                ; D (A:B) en hex
+0C9F  BD 0C A3             JSR   OUTHEX
+0CA2  32                   PULA
+0CA3  36           OUTHEX  PSHA                ; A en hex
+0CA4  44                   LSRA
+0CA5  44                   LSRA
+0CA6  44                   LSRA
+0CA7  44                   LSRA
+0CA8  BD 0C AE             JSR   OUTNIB
+0CAB  32                   PULA
+0CAC  84 0F                ANDA  #$0F
+0CAE  81 0A        OUTNIB  CMPA  #10
+0CB0  25 02                BCS   ON1
+0CB2  8B 07                ADDA  #7
+0CB4  8B 30        ON1     ADDA  #'0'
+0CB6  7E 0C 60             JMP   OUTCH
+                   
+                   * ---- HEXVAL: A (ASCII) -> valor 0..15, C=1 si no es dígito hex
+0CB9  BD 0C 79     HEXVAL  JSR   UPCASE
+0CBC  80 30                SUBA  #'0'
+0CBE  25 10                BCS   HXMAL
+0CC0  81 0A                CMPA  #10
+0CC2  25 0A                BCS   HXOK
+0CC4  80 07                SUBA  #7
+0CC6  81 0A                CMPA  #10
+0CC8  25 06                BCS   HXMAL
+0CCA  81 10                CMPA  #16
+0CCC  24 02                BCC   HXMAL
+0CCE  0C           HXOK    CLC
+0CCF  39                   RTS
+0CD0  0D           HXMAL   SEC
+0CD1  39                   RTS
+                   
+                   * ---- SKIPSP: salta espacios en (X)
+0CD2  A6 00        SKIPSP  LDAA  0,X
+0CD4  81 20                CMPA  #$20
+0CD6  26 03                BNE   SK9
+0CD8  08                   INX
+0CD9  20 F7                BRA   SKIPSP
+0CDB  39           SK9     RTS
+                   
+                   * ---- GETHEX: lee hasta 4 dígitos hex en (X) -> VALOR ; C=1 si no hay
+0CDC  7F 00 00     GETHEX  CLR   VALOR
+0CDF  7F 00 01             CLR   VALOR+1
+0CE2  7F 00 06             CLR   NDIG
+0CE5  A6 00        GH1     LDAA  0,X
+0CE7  BD 0C B9             JSR   HEXVAL
+0CEA  25 17                BCS   GH9
+0CEC  C6 04                LDAB  #4
+0CEE  78 00 01     GH2     ASL   VALOR+1
+0CF1  79 00 00             ROL   VALOR
+0CF4  5A                   DECB
+0CF5  26 F7                BNE   GH2
+0CF7  BA 00 01             ORAA  VALOR+1
+0CFA  B7 00 01             STAA  VALOR+1
+0CFD  08                   INX
+0CFE  7C 00 06             INC   NDIG
+0D01  20 E2                BRA   GH1
+0D03  7D 00 06     GH9     TST   NDIG
+0D06  27 02                BEQ   GHMAL
+0D08  0C                   CLC
+0D09  39                   RTS
+0D0A  0D           GHMAL   SEC
+0D0B  39                   RTS
+                   
+                   * ---- GETLINE: lee una línea con eco (PuTTY y LCD) en LINEA
+0D0C  CE 00 10     GETLINE LDX   #LINEA
+0D0F  7F 00 09             CLR   LCNT
+0D12  BD 0C 6B     GL1     JSR   INCH
+0D15  BD 0C 79             JSR   UPCASE
+0D18  81 0D                CMPA  #$0D
+0D1A  27 4A                BEQ   GLFIN
+0D1C  81 08                CMPA  #$08          ; retroceso (Ctrl-H)
+0D1E  27 1D                BEQ   GLBS
+0D20  81 7F                CMPA  #$7F          ; retroceso de PuTTY
+0D22  27 19                BEQ   GLBS
+0D24  81 20                CMPA  #$20
+0D26  25 EA                BCS   GL1           ; ignora otros controles
+0D28  F6 00 09             LDAB  LCNT
+0D2B  C1 14                CMPB  #20
+0D2D  24 E3                BCC   GL1           ; línea llena
+0D2F  A7 00                STAA  0,X
+0D31  08                   INX
+0D32  7C 00 09             INC   LCNT
+0D35  BD 0C 60             JSR   OUTCH
+0D38  BD 0D 7A             JSR   LCDCHR
+0D3B  20 D5                BRA   GL1
+0D3D  7D 00 09     GLBS    TST   LCNT
+0D40  27 D0                BEQ   GL1
+0D42  09                   DEX
+0D43  7A 00 09             DEC   LCNT
+0D46  86 08                LDAA  #$08
+0D48  BD 0C 60             JSR   OUTCH
+0D4B  86 20                LDAA  #$20
+0D4D  BD 0C 60             JSR   OUTCH
+0D50  86 08                LDAA  #$08
+0D52  BD 0C 60             JSR   OUTCH
+0D55  86 10                LDAA  #$10          ; LCD: cursor a la izquierda, espacio, izquierda
+0D57  BD 0D 73             JSR   LCDCMD
+0D5A  86 20                LDAA  #$20
+0D5C  BD 0D 7A             JSR   LCDCHR
+0D5F  86 10                LDAA  #$10
+0D61  BD 0D 73             JSR   LCDCMD
+0D64  20 AC                BRA   GL1
+0D66  6F 00        GLFIN   CLR   0,X
+0D68  7E 0C 8F             JMP   CRLF
+                   
+                   * ---- LCD
+0D6B  37           LCDESP  PSHB
+0D6C  F6 10 10     LCDE1   LDAB  LCDC
+0D6F  2B FB                BMI   LCDE1
+0D71  33                   PULB
+0D72  39                   RTS
+0D73  BD 0D 6B     LCDCMD  JSR   LCDESP
+0D76  B7 10 10             STAA  LCDC
+0D79  39                   RTS
+0D7A  BD 0D 6B     LCDCHR  JSR   LCDESP
+0D7D  B7 10 11             STAA  LCDD
+0D80  39                   RTS
+0D81  A6 00        LCDSTR  LDAA  0,X
+0D83  27 06                BEQ   LS9
+0D85  BD 0D 7A             JSR   LCDCHR
+0D88  08                   INX
+0D89  20 F6                BRA   LCDSTR
+0D8B  39           LS9     RTS
+0D8C  86 C0        LCDL2   LDAA  #$C0          ; limpia la línea 2 y deja el cursor al inicio
+0D8E  BD 0D 73             JSR   LCDCMD
+0D91  C6 10                LDAB  #16
+0D93  86 20        LL1     LDAA  #$20
+0D95  BD 0D 7A             JSR   LCDCHR
+0D98  5A                   DECB
+0D99  26 F8                BNE   LL1
+0D9B  86 C0                LDAA  #$C0
+0D9D  7E 0D 73             JMP   LCDCMD
+                   
+                   * ---- textos
+0DA0  0D 0A        MBANNER FCB   $0D,$0A
+0DA2  4D 6F 6E 69 74 6F 72 20 48 43 31 31 20 2D 20 41 4D 49 42 41 20 37 20 28 53 61 76 61 67 65 2F 56 61 7A 71 75 65 7A 29         FCC   "Monitor HC11 - AMIBA 7 (Savage/Vazquez)"
+0DC9  0D 0A                FCB   $0D,$0A
+0DCB  52 41 4D 20 33 32 20 4B 42 3A 20 75 73 75 61 72 69 6F 20 24 30 31 30 30 2D 24 30 39 46 46 20 79 20 24 31 31 30 30 2D 24 37 46 45 46         FCC   "RAM 32 KB: usuario $0100-$09FF y $1100-$7FEF"
+0DF7  0D 0A                FCB   $0D,$0A
+0DF9  48 20 3D 20 61 79 75 64 61         FCC   "H = ayuda"
+0E02  0D 0A 00             FCB   $0D,$0A,0
+0E05  4D 4F 4E 49 54 4F 52 20 48 43 31 31 20 53 43 49 MLCD    FCC   "MONITOR HC11 SCI"
+0E15  00                   FCB   0
+0E16  0D 0A        MPROMPT FCB   $0D,$0A
+0E18  3E 20                FCC   "> "
+0E1A  00                   FCB   0
+0E1B  3F           MERROR  FCC   "?"
+0E1C  00                   FCB   0
+0E1D  44 20 5B 64 69 72 5D 20 20 6D 75 65 73 74 72 61 20 6D 65 6D 6F 72 69 61 MAYUDA  FCC   "D [dir]  muestra memoria"
+0E35  0D 0A                FCB   $0D,$0A
+0E37  4D 20 64 69 72 20 20 20 20 6D 6F 64 69 66 69 63 61 20 6D 65 6D 6F 72 69 61 20 28 2E 20 74 65 72 6D 69 6E 61 29         FCC   "M dir    modifica memoria (. termina)"
+0E5C  0D 0A                FCB   $0D,$0A
+0E5E  47 20 64 69 72 20 20 20 20 65 6A 65 63 75 74 61 20 28 72 65 67 72 65 73 61 20 63 6F 6E 20 52 54 53 20 6F 20 53 57 49 29         FCC   "G dir    ejecuta (regresa con RTS o SWI)"
+0E86  0D 0A                FCB   $0D,$0A
+0E88  4C 20 20 20 20 20 20 20 20 63 61 72 67 61 20 53 31 39 20 28 70 65 67 75 65 20 65 6C 20 61 72 63 68 69 76 6F 29         FCC   "L        carga S19 (pegue el archivo)"
+0EAD  0D 0A                FCB   $0D,$0A
+0EAF  42 20 20 20 20 20 20 20 20 42 41 53 49 43         FCC   "B        BASIC"
+0EBD  00                   FCB   0
+0EBE  50 65 67 75 65 20 65 6C 20 61 72 63 68 69 76 6F 20 53 31 39 2E 2E 2E MCARGA  FCC   "Pegue el archivo S19..."
+0ED5  0D 0A 00             FCB   $0D,$0A,0
+0ED8  0D 0A        MOK     FCB   $0D,$0A
+0EDA  43 61 72 67 61 20 4F 4B         FCC   "Carga OK"
+0EE2  00                   FCB   0
+0EE3  0D 0A        MERRS19 FCB   $0D,$0A
+0EE5  45 72 72 6F 72 20 64 65 20 73 75 6D 61 20 65 6E 20 53 31 39         FCC   "Error de suma en S19"
+0EF9  00                   FCB   0
+0EFA  0D 0A        MFIN    FCB   $0D,$0A
+0EFC  46 69 6E 20 64 65 6C 20 70 72 6F 67 72 61 6D 61         FCC   "Fin del programa"
+0F0C  00                   FCB   0
+0F0D  0D 0A        MSWI    FCB   $0D,$0A
+0F0F  53 57 49 20 50 43 3D         FCC   "SWI PC="
+0F16  00                   FCB   0
+0F17  20 41 3D     MRA     FCC   " A="
+0F1A  00                   FCB   0
+0F1B  20 42 3D     MRB     FCC   " B="
+0F1E  00                   FCB   0
+0F1F  20 58 3D     MRX     FCC   " X="
+0F22  00                   FCB   0
+0F23  20 59 3D     MRY     FCC   " Y="
+0F26  00                   FCB   0
+0F27  20 43 43 52 3D MRC     FCC   " CCR="
+0F2C  00                   FCB   0
+0F2D  20 53 50 3D  MRS     FCC   " SP="
+0F31  00                   FCB   0
+                   FINMON  EQU   *
+                   
+                   * ---- vectores
+FFF2                       ORG   $FFF2
+FFF2  0C 55                FDB   RIRQ          ; IRQ
+FFF4  0C 5A                FDB   RXIRQ         ; XIRQ
+FFF6  0B E1                FDB   RSWI          ; SWI
+FFF8  0B E1                FDB   RSWI          ; opcode ilegal
+FFFE                       ORG   $FFFE
+FFFE  0A 18                FDB   MONITOR       ; RESET
