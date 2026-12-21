@@ -1,0 +1,2169 @@
+0800  78          COLD:   sei
+0801  D8                  cld
+0802  A2 FF               ldx #$FF
+0804  9A                  txs
+0805  20 A2 1A            jsr IOINIT
+0808  A9 00               lda #0
+080A  85 83               sta PEEKF
+080C  85 75               sta POS
+080E  85 8B               sta LASTCR
+0810  20 E2 09            jsr DONEW
+0813  A2 9F               ldx #<M_HOLA
+0815  A0 19               ldy #>M_HOLA
+0817  20 1E 19            jsr PRSTR
+081A  A2 FF       WARM:   ldx #$FF
+081C  9A                  txs
+081D  D8                  cld
+081E  A9 00               lda #0
+0820  85 12               sta CURL
+0822  85 13               sta CURL+1
+0824  85 76               sta VSP
+0826  85 77               sta GSP
+0828  85 78               sta FSP
+082A  A5 75               lda POS
+082C  F0 03               beq WM1
+082E  20 E1 18            jsr CRLF
+0831  A2 D6       WM1:    ldx #<M_OK
+0833  A0 19               ldy #>M_OK
+0835  20 1E 19            jsr PRSTR
+0838  A9 00       MAINL:  lda #<IBUF
+083A  85 1A               sta P3
+083C  A9 75               lda #>IBUF
+083E  85 1B               sta P3+1
+0840  20 40 18            jsr GETLINE
+0843  A9 00               lda #<IBUF
+0845  85 10               sta TXP
+0847  A9 75               lda #>IBUF
+0849  85 11               sta TXP+1
+084B  20 F6 17            jsr SKIPSP
+084E  F0 E8               beq MAINL
+0850  20 2A 18            jsr ISDIG
+0853  90 09               bcc DIRECT
+0855  20 C5 11            jsr GETLNUM
+0858  20 BD 16            jsr STORELN
+085B  4C 38 08            jmp MAINL
+085E  20 64 08    DIRECT: jsr EXEC
+0861  4C 1A 08            jmp WARM
+0864  A5 12       EXEC:   lda CURL
+0866  05 13               ora CURL+1
+0868  F0 03               beq EX0
+086A  20 F9 18            jsr CHKBRK
+086D  20 F6 17    EX0:    jsr SKIPSP
+0870  F0 2A               beq ENDLN
+0872  C9 3A               cmp #':'
+0874  D0 06               bne EX1
+0876  20 07 18            jsr INCTXP
+0879  4C 64 08            jmp EXEC
+087C  A9 00       EX1:    lda #0
+087E  85 7E               sta JMPF
+0880  20 CD 08            jsr STMT
+0883  A5 7E               lda JMPF
+0885  F0 03               beq EX2
+0887  4C 64 08            jmp EXEC
+088A  20 F6 17    EX2:    jsr SKIPSP
+088D  F0 0D               beq ENDLN
+088F  C9 3A               cmp #':'
+0891  F0 03               beq EX3
+0893  4C 2F 19            jmp ERRSYN
+0896  20 07 18    EX3:    jsr INCTXP
+0899  4C 64 08            jmp EXEC
+089C  A5 12       ENDLN:  lda CURL
+089E  05 13               ora CURL+1
+08A0  D0 01               bne NEXTLN
+08A2  60                  rts
+08A3  A0 00       NEXTLN: ldy #0
+08A5  B1 12               lda (CURL),y
+08A7  18                  clc
+08A8  65 12               adc CURL
+08AA  85 12               sta CURL
+08AC  90 02               bcc NL1
+08AE  E6 13               inc CURL+1
+08B0  A0 00       NL1:    ldy #0
+08B2  B1 12               lda (CURL),y
+08B4  F0 06               beq PROGFIN
+08B6  20 BF 08            jsr SETTXP
+08B9  4C 64 08            jmp EXEC
+08BC  4C 1A 08    PROGFIN: jmp WARM
+08BF  18          SETTXP: clc
+08C0  A5 12               lda CURL
+08C2  69 03               adc #3
+08C4  85 10               sta TXP
+08C6  A5 13               lda CURL+1
+08C8  69 00               adc #0
+08CA  85 11               sta TXP+1
+08CC  60                  rts
+08CD  A9 0E       STMT:   lda #<KWSTMT
+08CF  85 22               sta KWP
+08D1  A9 09               lda #>KWSTMT
+08D3  85 23               sta KWP+1
+08D5  20 7D 09            jsr KWMATCH
+08D8  B0 03               bcs ST1
+08DA  4C 17 0B            jmp STLET
+08DD  0A          ST1:    asl A
+08DE  AA                  tax
+08DF  BD EC 08            lda STTAB,x
+08E2  85 1A               sta P3
+08E4  BD ED 08            lda STTAB+1,x
+08E7  85 1B               sta P3+1
+08E9  6C 1A 00            jmp (P3)
+08EC  B0 0C B0 0C STTAB:  .word STPRINT, STPRINT, STINPUT, STLET, STIF, STGOTO, STGOSUB, STRET
+08FC  4B 0B 10 0C         .word STFOR, STNEXT, STEND, STSTOP, STREM, STRUN, STLIST, STNEW, STBYE
+090E  50 52 49 4E KWSTMT: .byte "PRINT", 0, "?", 0, "INPUT", 0, "LET", 0, "IF", 0, "GOTO", 0
+0928  47 4F 53 55         .byte "GOSUB", 0, "RETURN", 0, "FOR", 0, "NEXT", 0, "END", 0, "STOP", 0
+0947  52 45 4D 00         .byte "REM", 0, "RUN", 0, "LIST", 0, "NEW", 0, "BYE", 0, 0
+095D  53 51 52 28 KWFN:   .byte "SQR(", 0, "ABS(", 0, "INT(", 0, 0
+096D  54 48 45 4E KWTHEN: .byte "THEN", 0, 0
+0973  54 4F 00 00 KWTO:   .byte "TO", 0, 0
+0977  53 54 45 50 KWSTEP: .byte "STEP", 0, 0
+097D  20 F6 17    KWMATCH: jsr SKIPSP
+0980  A9 00               lda #0
+0982  85 80               sta KWI
+0984  A0 00       KM0:    ldy #0
+0986  B1 22               lda (KWP),y
+0988  F0 30               beq KMNO
+098A  B1 22       KM1:    lda (KWP),y
+098C  F0 1E               beq KMSI
+098E  D1 10               cmp (TXP),y
+0990  D0 03               bne KMSALTA
+0992  C8                  iny
+0993  D0 F5               bne KM1
+0995  B1 22       KMSALTA: lda (KWP),y
+0997  F0 03               beq KM2
+0999  C8                  iny
+099A  D0 F9               bne KMSALTA
+099C  C8          KM2:    iny
+099D  98                  tya
+099E  18                  clc
+099F  65 22               adc KWP
+09A1  85 22               sta KWP
+09A3  90 02               bcc KM3
+09A5  E6 23               inc KWP+1
+09A7  E6 80       KM3:    inc KWI
+09A9  4C 84 09            jmp KM0
+09AC  98          KMSI:   tya
+09AD  18                  clc
+09AE  65 10               adc TXP
+09B0  85 10               sta TXP
+09B2  90 02               bcc KM4
+09B4  E6 11               inc TXP+1
+09B6  A5 80       KM4:    lda KWI
+09B8  38                  sec
+09B9  60                  rts
+09BA  18          KMNO:   clc
+09BB  60                  rts
+09BC  4C 0E 18    STREM:  jmp SKIPEOL
+09BF  4C 1A 08    STEND:  jmp WARM
+09C2  A5 75       STSTOP: lda POS
+09C4  F0 03               beq SS1
+09C6  20 E1 18            jsr CRLF
+09C9  A2 E0       SS1:    ldx #<M_STOP
+09CB  A0 19               ldy #>M_STOP
+09CD  20 1E 19            jsr PRSTR
+09D0  20 6F 16            jsr PRLINEA
+09D3  20 E1 18            jsr CRLF
+09D6  4C 1A 08            jmp WARM
+09D9  6C FC FF    STBYE:  jmp ($FFFC)
+09DC  20 E2 09    STNEW:  jsr DONEW
+09DF  4C 1A 08            jmp WARM
+09E2  A9 FC       DONEW:  lda #<PSTART
+09E4  85 14               sta PEND
+09E6  A9 1A               lda #>PSTART
+09E8  85 15               sta PEND+1
+09EA  A0 00               ldy #0
+09EC  98                  tya
+09ED  91 14               sta (PEND),y
+09EF  4C F2 09            jmp CLRVARS
+09F2  A9 00       CLRVARS: lda #<VARS
+09F4  85 16               sta P1
+09F6  A9 6C               lda #>VARS
+09F8  85 17               sta P1+1
+09FA  A2 07               ldx #7              ; $6C00-$72FF: variables y cadenas
+09FC  A0 00               ldy #0
+09FE  98                  tya
+09FF  91 16       CV1:    sta (P1),y
+0A01  C8                  iny
+0A02  D0 FB               bne CV1
+0A04  E6 17               inc P1+1
+0A06  CA                  dex
+0A07  D0 F6               bne CV1
+0A09  60                  rts
+0A0A  20 F2 09    STRUN:  jsr CLRVARS
+0A0D  A9 00               lda #0
+0A0F  85 77               sta GSP
+0A11  85 78               sta FSP
+0A13  85 76               sta VSP
+0A15  A9 FC               lda #<PSTART
+0A17  85 12               sta CURL
+0A19  A9 1A               lda #>PSTART
+0A1B  85 13               sta CURL+1
+0A1D  A0 00               ldy #0
+0A1F  B1 12               lda (CURL),y
+0A21  D0 03               bne SR1
+0A23  4C 1A 08            jmp WARM
+0A26  20 BF 08    SR1:    jsr SETTXP
+0A29  A9 01               lda #1
+0A2B  85 7E               sta JMPF
+0A2D  60                  rts
+0A2E  A9 FC       STLIST: lda #<PSTART
+0A30  85 16               sta P1
+0A32  A9 1A               lda #>PSTART
+0A34  85 17               sta P1+1
+0A36  A0 00       LS1:    ldy #0
+0A38  B1 16               lda (P1),y
+0A3A  F0 3B               beq LSFIN
+0A3C  20 F9 18            jsr CHKBRK
+0A3F  A0 01               ldy #1
+0A41  B1 16               lda (P1),y
+0A43  85 38               sta TMP
+0A45  C8                  iny
+0A46  B1 16               lda (P1),y
+0A48  85 39               sta TMP+1
+0A4A  A9 00               lda #0
+0A4C  85 3A               sta TMP+2
+0A4E  85 3B               sta TMP+3
+0A50  20 37 16            jsr PRDEC32
+0A53  A9 20               lda #' '
+0A55  20 CC 18            jsr CHOUT
+0A58  A0 03               ldy #3
+0A5A  B1 16       LS2:    lda (P1),y
+0A5C  F0 06               beq LS3
+0A5E  20 CC 18            jsr CHOUT
+0A61  C8                  iny
+0A62  D0 F6               bne LS2
+0A64  20 E1 18    LS3:    jsr CRLF
+0A67  A0 00               ldy #0
+0A69  B1 16               lda (P1),y
+0A6B  18                  clc
+0A6C  65 16               adc P1
+0A6E  85 16               sta P1
+0A70  90 C4               bcc LS1
+0A72  E6 17               inc P1+1
+0A74  4C 36 0A            jmp LS1
+0A77  60          LSFIN:  rts
+0A78  20 F6 17    STGOTO: jsr SKIPSP
+0A7B  20 C5 11            jsr GETLNUM
+0A7E  20 83 16    DOGOTO: jsr FINDGE
+0A81  C9 00               cmp #0
+0A83  F0 03               beq DG1
+0A85  4C 36 19            jmp ERRLIN
+0A88  A5 16       DG1:    lda P1
+0A8A  85 12               sta CURL
+0A8C  A5 17               lda P1+1
+0A8E  85 13               sta CURL+1
+0A90  20 BF 08            jsr SETTXP
+0A93  A9 01               lda #1
+0A95  85 7E               sta JMPF
+0A97  60                  rts
+0A98  20 F6 17    STGOSUB: jsr SKIPSP
+0A9B  20 C5 11            jsr GETLNUM
+0A9E  A6 77               ldx GSP
+0AA0  E0 40               cpx #64
+0AA2  90 03               bcc GS1
+0AA4  4C 6E 19            jmp ERRPILA
+0AA7  A5 10       GS1:    lda TXP
+0AA9  9D 00 74            sta GSTK,x
+0AAC  A5 11               lda TXP+1
+0AAE  9D 01 74            sta GSTK+1,x
+0AB1  A5 12               lda CURL
+0AB3  9D 02 74            sta GSTK+2,x
+0AB6  A5 13               lda CURL+1
+0AB8  9D 03 74            sta GSTK+3,x
+0ABB  E8                  inx
+0ABC  E8                  inx
+0ABD  E8                  inx
+0ABE  E8                  inx
+0ABF  86 77               stx GSP
+0AC1  4C 7E 0A            jmp DOGOTO
+0AC4  A6 77       STRET:  ldx GSP
+0AC6  D0 03               bne RT1
+0AC8  4C 52 19            jmp ERRRET
+0ACB  CA          RT1:    dex
+0ACC  CA                  dex
+0ACD  CA                  dex
+0ACE  CA                  dex
+0ACF  86 77               stx GSP
+0AD1  BD 00 74            lda GSTK,x
+0AD4  85 10               sta TXP
+0AD6  BD 01 74            lda GSTK+1,x
+0AD9  85 11               sta TXP+1
+0ADB  BD 02 74            lda GSTK+2,x
+0ADE  85 12               sta CURL
+0AE0  BD 03 74            lda GSTK+3,x
+0AE3  85 13               sta CURL+1
+0AE5  60                  rts
+0AE6  20 1C 0E    STIF:   jsr EVAL
+0AE9  A9 6D               lda #<KWTHEN
+0AEB  85 22               sta KWP
+0AED  A9 09               lda #>KWTHEN
+0AEF  85 23               sta KWP+1
+0AF1  20 7D 09            jsr KWMATCH
+0AF4  B0 03               bcs IF1
+0AF6  4C 2F 19            jmp ERRSYN
+0AF9  A5 30       IF1:    lda FAC
+0AFB  05 31               ora FAC+1
+0AFD  05 32               ora FAC+2
+0AFF  05 33               ora FAC+3
+0B01  D0 03               bne IF2
+0B03  4C 0E 18            jmp SKIPEOL
+0B06  20 F6 17    IF2:    jsr SKIPSP
+0B09  20 2A 18            jsr ISDIG
+0B0C  90 06               bcc IF3
+0B0E  20 C5 11            jsr GETLNUM
+0B11  4C 7E 0A            jmp DOGOTO
+0B14  4C CD 08    IF3:    jmp STMT
+0B17  20 89 10    STLET:  jsr GETVAR
+0B1A  A5 24               lda VPTR
+0B1C  85 26               sta LVAR
+0B1E  A5 25               lda VPTR+1
+0B20  85 27               sta LVAR+1
+0B22  A5 7C               lda VTYPE
+0B24  85 7D               sta LTYPE
+0B26  A9 3D               lda #'='
+0B28  20 1B 18            jsr EXPECT
+0B2B  A5 7D               lda LTYPE
+0B2D  D0 06               bne LT1
+0B2F  20 1C 0E            jsr EVAL
+0B32  4C 40 0B            jmp STOREL
+0B35  A5 26       LT1:    lda LVAR
+0B37  85 1A               sta P3
+0B39  A5 27               lda LVAR+1
+0B3B  85 1B               sta P3+1
+0B3D  4C 19 10            jmp STRGET
+0B40  A0 03       STOREL: ldy #3
+0B42  B9 30 00    SL0:    lda FAC,y
+0B45  91 26               sta (LVAR),y
+0B47  88                  dey
+0B48  10 F8               bpl SL0
+0B4A  60                  rts
+0B4B  20 89 10    STFOR:  jsr GETVAR
+0B4E  A5 7C               lda VTYPE
+0B50  F0 03               beq FR0
+0B52  4C 67 19            jmp ERRTIPO
+0B55  A5 24       FR0:    lda VPTR
+0B57  85 26               sta LVAR
+0B59  A5 25               lda VPTR+1
+0B5B  85 27               sta LVAR+1
+0B5D  A9 3D               lda #'='
+0B5F  20 1B 18            jsr EXPECT
+0B62  20 1C 0E            jsr EVAL
+0B65  20 40 0B            jsr STOREL
+0B68  A9 73               lda #<KWTO
+0B6A  85 22               sta KWP
+0B6C  A9 09               lda #>KWTO
+0B6E  85 23               sta KWP+1
+0B70  20 7D 09            jsr KWMATCH
+0B73  B0 03               bcs FR1
+0B75  4C 2F 19            jmp ERRSYN
+0B78  20 1C 0E    FR1:    jsr EVAL
+0B7B  20 9F 15            jsr PUSHF
+0B7E  A9 77               lda #<KWSTEP
+0B80  85 22               sta KWP
+0B82  A9 09               lda #>KWSTEP
+0B84  85 23               sta KWP+1
+0B86  20 7D 09            jsr KWMATCH
+0B89  90 06               bcc FR2
+0B8B  20 1C 0E            jsr EVAL
+0B8E  4C 9D 0B            jmp FR3
+0B91  A9 64       FR2:    lda #100
+0B93  85 30               sta FAC
+0B95  A9 00               lda #0
+0B97  85 31               sta FAC+1
+0B99  85 32               sta FAC+2
+0B9B  85 33               sta FAC+3
+0B9D  20 C3 15    FR3:    jsr POPA
+0BA0  A5 26               lda LVAR
+0BA2  85 28               sta FVAR
+0BA4  A5 27               lda LVAR+1
+0BA6  85 29               sta FVAR+1
+0BA8  20 F3 0B            jsr FINDFOR
+0BAB  90 02               bcc FR4
+0BAD  86 78               stx FSP
+0BAF  A6 78       FR4:    ldx FSP
+0BB1  E0 70               cpx #112
+0BB3  90 03               bcc FR5
+0BB5  4C 6E 19            jmp ERRPILA
+0BB8  A5 28       FR5:    lda FVAR
+0BBA  9D 40 74            sta FSTK,x
+0BBD  A5 29               lda FVAR+1
+0BBF  9D 41 74            sta FSTK+1,x
+0BC2  A0 00               ldy #0
+0BC4  B9 34 00    FR6:    lda ARG,y
+0BC7  9D 42 74            sta FSTK+2,x
+0BCA  B9 30 00            lda FAC,y
+0BCD  9D 46 74            sta FSTK+6,x
+0BD0  E8                  inx
+0BD1  C8                  iny
+0BD2  C0 04               cpy #4
+0BD4  D0 EE               bne FR6
+0BD6  A6 78               ldx FSP
+0BD8  A5 10               lda TXP
+0BDA  9D 4A 74            sta FSTK+10,x
+0BDD  A5 11               lda TXP+1
+0BDF  9D 4B 74            sta FSTK+11,x
+0BE2  A5 12               lda CURL
+0BE4  9D 4C 74            sta FSTK+12,x
+0BE7  A5 13               lda CURL+1
+0BE9  9D 4D 74            sta FSTK+13,x
+0BEC  8A                  txa
+0BED  18                  clc
+0BEE  69 0E               adc #14
+0BF0  85 78               sta FSP
+0BF2  60                  rts
+0BF3  A6 78       FINDFOR: ldx FSP
+0BF5  E0 00       FF1:    cpx #0
+0BF7  F0 15               beq FFNO
+0BF9  8A                  txa
+0BFA  38                  sec
+0BFB  E9 0E               sbc #14
+0BFD  AA                  tax
+0BFE  BD 40 74            lda FSTK,x
+0C01  C5 28               cmp FVAR
+0C03  D0 F0               bne FF1
+0C05  BD 41 74            lda FSTK+1,x
+0C08  C5 29               cmp FVAR+1
+0C0A  D0 E9               bne FF1
+0C0C  38                  sec
+0C0D  60                  rts
+0C0E  18          FFNO:   clc
+0C0F  60                  rts
+0C10  A6 78       STNEXT: ldx FSP
+0C12  D0 03               bne NX0
+0C14  4C 59 19            jmp ERRNEXT
+0C17  20 F6 17    NX0:    jsr SKIPSP
+0C1A  20 36 18            jsr ISLET
+0C1D  90 19               bcc NX1
+0C1F  20 89 10            jsr GETVAR
+0C22  A5 24               lda VPTR
+0C24  85 28               sta FVAR
+0C26  A5 25               lda VPTR+1
+0C28  85 29               sta FVAR+1
+0C2A  20 F3 0B            jsr FINDFOR
+0C2D  B0 03               bcs NX01
+0C2F  4C 59 19            jmp ERRNEXT
+0C32  8A          NX01:   txa
+0C33  18                  clc
+0C34  69 0E               adc #14
+0C36  85 78               sta FSP
+0C38  A5 78       NX1:    lda FSP
+0C3A  38                  sec
+0C3B  E9 0E               sbc #14
+0C3D  85 86               sta FX
+0C3F  AA                  tax
+0C40  BD 40 74            lda FSTK,x
+0C43  85 18               sta P2
+0C45  BD 41 74            lda FSTK+1,x
+0C48  85 19               sta P2+1
+0C4A  A0 00               ldy #0
+0C4C  B1 18       NX2:    lda (P2),y
+0C4E  99 34 00            sta ARG,y
+0C51  BD 46 74            lda FSTK+6,x
+0C54  99 30 00            sta FAC,y
+0C57  E8                  inx
+0C58  C8                  iny
+0C59  C0 04               cpy #4
+0C5B  D0 EF               bne NX2
+0C5D  20 2A 12            jsr ADDAF
+0C60  A0 03               ldy #3
+0C62  B9 30 00    NX3:    lda FAC,y
+0C65  91 18               sta (P2),y
+0C67  99 34 00            sta ARG,y
+0C6A  88                  dey
+0C6B  10 F5               bpl NX3
+0C6D  A6 86               ldx FX
+0C6F  A0 00               ldy #0
+0C71  BD 42 74    NX4:    lda FSTK+2,x
+0C74  99 30 00            sta FAC,y
+0C77  E8                  inx
+0C78  C8                  iny
+0C79  C0 04               cpy #4
+0C7B  D0 F4               bne NX4
+0C7D  20 A5 12            jsr CMPAF
+0C80  85 79               sta T1
+0C82  A6 86               ldx FX
+0C84  BD 49 74            lda FSTK+9,x
+0C87  30 09               bmi NXNEG
+0C89  A5 79               lda T1
+0C8B  C9 01               cmp #1
+0C8D  F0 1E               beq NXFIN
+0C8F  4C 98 0C            jmp NXOTRA
+0C92  A5 79       NXNEG:  lda T1
+0C94  C9 FF               cmp #$FF
+0C96  F0 15               beq NXFIN
+0C98  BD 4A 74    NXOTRA: lda FSTK+10,x
+0C9B  85 10               sta TXP
+0C9D  BD 4B 74            lda FSTK+11,x
+0CA0  85 11               sta TXP+1
+0CA2  BD 4C 74            lda FSTK+12,x
+0CA5  85 12               sta CURL
+0CA7  BD 4D 74            lda FSTK+13,x
+0CAA  85 13               sta CURL+1
+0CAC  60                  rts
+0CAD  86 78       NXFIN:  stx FSP
+0CAF  60                  rts
+0CB0  A9 00       STPRINT: lda #0
+0CB2  85 7F               sta SEPF
+0CB4  20 F6 17    PR0:    jsr SKIPSP
+0CB7  F0 4C               beq PRFIN
+0CB9  C9 3A               cmp #':'
+0CBB  F0 48               beq PRFIN
+0CBD  C9 3B               cmp #59
+0CBF  D0 0A               bne PR1
+0CC1  20 07 18            jsr INCTXP
+0CC4  A9 01               lda #1
+0CC6  85 7F               sta SEPF
+0CC8  4C B4 0C            jmp PR0
+0CCB  C9 2C       PR1:    cmp #','
+0CCD  D0 0D               bne PR2
+0CCF  20 07 18            jsr INCTXP
+0CD2  20 3B 0D            jsr TAB14
+0CD5  A9 01               lda #1
+0CD7  85 7F               sta SEPF
+0CD9  4C B4 0C            jmp PR0
+0CDC  A9 00       PR2:    lda #0
+0CDE  85 7F               sta SEPF
+0CE0  20 71 10            jsr ISSTR
+0CE3  90 17               bcc PRNUM_
+0CE5  A0 00               ldy #0
+0CE7  B1 10               lda (TXP),y
+0CE9  C9 22               cmp #'"'
+0CEB  D0 06               bne PRSV
+0CED  20 0D 0D            jsr PRLIT
+0CF0  4C B4 0C            jmp PR0
+0CF3  20 89 10    PRSV:   jsr GETVAR
+0CF6  20 27 0D            jsr PRSVAR
+0CF9  4C B4 0C            jmp PR0
+0CFC  20 1C 0E    PRNUM_: jsr EVAL
+0CFF  20 E0 15            jsr PRNUM
+0D02  4C B4 0C            jmp PR0
+0D05  A5 7F       PRFIN:  lda SEPF
+0D07  D0 03               bne PRX
+0D09  20 E1 18            jsr CRLF
+0D0C  60          PRX:    rts
+0D0D  20 07 18    PRLIT:  jsr INCTXP
+0D10  A0 00       PL1:    ldy #0
+0D12  B1 10               lda (TXP),y
+0D14  F0 10               beq PLX
+0D16  C9 22               cmp #'"'
+0D18  F0 09               beq PLQ
+0D1A  20 CC 18            jsr CHOUT
+0D1D  20 07 18            jsr INCTXP
+0D20  4C 10 0D            jmp PL1
+0D23  20 07 18    PLQ:    jsr INCTXP
+0D26  60          PLX:    rts
+0D27  A0 00       PRSVAR: ldy #0
+0D29  B1 24               lda (VPTR),y
+0D2B  85 7A               sta T2
+0D2D  C4 7A       PV1:    cpy T2
+0D2F  F0 09               beq PVX
+0D31  C8                  iny
+0D32  B1 24               lda (VPTR),y
+0D34  20 CC 18            jsr CHOUT
+0D37  4C 2D 0D            jmp PV1
+0D3A  60          PVX:    rts
+0D3B  A9 20       TAB14:  lda #' '
+0D3D  20 CC 18            jsr CHOUT
+0D40  A5 75               lda POS
+0D42  C9 0E       TB1:    cmp #14
+0D44  90 05               bcc TB2
+0D46  E9 0E               sbc #14
+0D48  4C 42 0D            jmp TB1
+0D4B  C9 00       TB2:    cmp #0
+0D4D  D0 EC               bne TAB14
+0D4F  60                  rts
+0D50  20 F6 17    STINPUT: jsr SKIPSP
+0D53  C9 22               cmp #'"'
+0D55  D0 11               bne IN0
+0D57  20 0D 0D            jsr PRLIT
+0D5A  20 F6 17            jsr SKIPSP
+0D5D  C9 3B               cmp #59
+0D5F  F0 04               beq INSEP
+0D61  C9 2C               cmp #','
+0D63  D0 03               bne IN0
+0D65  20 07 18    INSEP:  jsr INCTXP
+0D68  20 89 10    IN0:    jsr GETVAR
+0D6B  A5 24               lda VPTR
+0D6D  85 26               sta LVAR
+0D6F  A5 25               lda VPTR+1
+0D71  85 27               sta LVAR+1
+0D73  A5 7C               lda VTYPE
+0D75  85 7D               sta LTYPE
+0D77  A9 3F       IN2:    lda #'?'
+0D79  20 CC 18            jsr CHOUT
+0D7C  A9 20               lda #' '
+0D7E  20 CC 18            jsr CHOUT
+0D81  A9 60               lda #<INBUF
+0D83  85 1A               sta P3
+0D85  A9 75               lda #>INBUF
+0D87  85 1B               sta P3+1
+0D89  20 40 18            jsr GETLINE
+0D8C  A5 7D               lda LTYPE
+0D8E  D0 68               bne INSTR
+0D90  A5 10               lda TXP
+0D92  85 88               sta SAVT
+0D94  A5 11               lda TXP+1
+0D96  85 89               sta SAVT+1
+0D98  A9 60               lda #<INBUF
+0D9A  85 10               sta TXP
+0D9C  A9 75               lda #>INBUF
+0D9E  85 11               sta TXP+1
+0DA0  A9 00               lda #0
+0DA2  85 87               sta NEGF_
+0DA4  20 F6 17            jsr SKIPSP
+0DA7  C9 2D               cmp #45
+0DA9  D0 0A               bne IN3
+0DAB  A9 01               lda #1
+0DAD  85 87               sta NEGF_
+0DAF  20 07 18            jsr INCTXP
+0DB2  4C BC 0D            jmp IN4
+0DB5  C9 2B       IN3:    cmp #43
+0DB7  D0 03               bne IN4
+0DB9  20 07 18            jsr INCTXP
+0DBC  A0 00       IN4:    ldy #0
+0DBE  B1 10               lda (TXP),y
+0DC0  C9 2E               cmp #'.'
+0DC2  F0 05               beq IN5
+0DC4  20 2A 18            jsr ISDIG
+0DC7  90 1D               bcc INMAL
+0DC9  20 0D 11    IN5:    jsr GETNUM
+0DCC  20 F6 17            jsr SKIPSP
+0DCF  D0 15               bne INMAL
+0DD1  A5 87               lda NEGF_
+0DD3  F0 03               beq IN6
+0DD5  20 65 12            jsr NEGF
+0DD8  A5 88       IN6:    lda SAVT
+0DDA  85 10               sta TXP
+0DDC  A5 89               lda SAVT+1
+0DDE  85 11               sta TXP+1
+0DE0  20 40 0B            jsr STOREL
+0DE3  4C 0E 0E            jmp INSIG
+0DE6  A5 88       INMAL:  lda SAVT
+0DE8  85 10               sta TXP
+0DEA  A5 89               lda SAVT+1
+0DEC  85 11               sta TXP+1
+0DEE  A2 ED               ldx #<M_REPITA
+0DF0  A0 19               ldy #>M_REPITA
+0DF2  20 1E 19            jsr PRSTR
+0DF5  4C 77 0D            jmp IN2
+0DF8  A0 00       INSTR:  ldy #0
+0DFA  B9 60 75    IS1:    lda INBUF,y
+0DFD  F0 0A               beq IS2
+0DFF  C0 0F               cpy #15
+0E01  B0 06               bcs IS2
+0E03  C8                  iny
+0E04  91 26               sta (LVAR),y
+0E06  4C FA 0D            jmp IS1
+0E09  98          IS2:    tya
+0E0A  A0 00               ldy #0
+0E0C  91 26               sta (LVAR),y
+0E0E  20 F6 17    INSIG:  jsr SKIPSP
+0E11  C9 2C               cmp #','
+0E13  D0 06               bne INX
+0E15  20 07 18            jsr INCTXP
+0E18  4C 68 0D            jmp IN0
+0E1B  60          INX:    rts
+0E1C  20 71 10    EVAL:   jsr ISSTR
+0E1F  90 03               bcc EV0
+0E21  4C BD 0E            jmp ESTR
+0E24  20 1C 0F    EV0:    jsr EADD
+0E27  20 F6 17            jsr SKIPSP
+0E2A  A2 01               ldx #1
+0E2C  C9 3D               cmp #'='
+0E2E  F0 2D               beq EVOP
+0E30  C9 3C               cmp #'<'
+0E32  D0 14               bne EV2
+0E34  A0 01               ldy #1
+0E36  B1 10               lda (TXP),y
+0E38  A2 02               ldx #2
+0E3A  C9 3E               cmp #'>'
+0E3C  F0 1C               beq EVOP2
+0E3E  A2 05               ldx #5
+0E40  C9 3D               cmp #'='
+0E42  F0 16               beq EVOP2
+0E44  A2 03               ldx #3
+0E46  D0 15               bne EVOP
+0E48  C9 3E       EV2:    cmp #'>'
+0E4A  D0 70               bne EVX
+0E4C  A0 01               ldy #1
+0E4E  B1 10               lda (TXP),y
+0E50  A2 06               ldx #6
+0E52  C9 3D               cmp #'='
+0E54  F0 04               beq EVOP2
+0E56  A2 04               ldx #4
+0E58  D0 03               bne EVOP
+0E5A  20 07 18    EVOP2:  jsr INCTXP
+0E5D  20 07 18    EVOP:   jsr INCTXP
+0E60  8A                  txa
+0E61  48                  pha
+0E62  20 9F 15            jsr PUSHF
+0E65  20 1C 0F            jsr EADD
+0E68  20 C3 15            jsr POPA
+0E6B  20 A5 12            jsr CMPAF
+0E6E  85 79               sta T1
+0E70  68                  pla
+0E71  AA                  tax
+0E72  A5 79               lda T1
+0E74  E0 01               cpx #1
+0E76  D0 06               bne EO2
+0E78  C9 00               cmp #0
+0E7A  F0 34               beq VERD
+0E7C  D0 2C               bne FALSO
+0E7E  E0 02       EO2:    cpx #2
+0E80  D0 06               bne EO3
+0E82  C9 00               cmp #0
+0E84  D0 2A               bne VERD
+0E86  F0 22               beq FALSO
+0E88  E0 03       EO3:    cpx #3
+0E8A  D0 06               bne EO4
+0E8C  C9 FF               cmp #$FF
+0E8E  F0 20               beq VERD
+0E90  D0 18               bne FALSO
+0E92  E0 04       EO4:    cpx #4
+0E94  D0 06               bne EO5
+0E96  C9 01               cmp #1
+0E98  F0 16               beq VERD
+0E9A  D0 0E               bne FALSO
+0E9C  E0 05       EO5:    cpx #5
+0E9E  D0 06               bne EO6
+0EA0  C9 01               cmp #1
+0EA2  D0 0C               bne VERD
+0EA4  F0 04               beq FALSO
+0EA6  C9 FF       EO6:    cmp #$FF
+0EA8  D0 06               bne VERD
+0EAA  A9 00       FALSO:  lda #0
+0EAC  85 30               sta FAC
+0EAE  F0 04               beq VF1
+0EB0  A9 64       VERD:   lda #100
+0EB2  85 30               sta FAC
+0EB4  A9 00       VF1:    lda #0
+0EB6  85 31               sta FAC+1
+0EB8  85 32               sta FAC+2
+0EBA  85 33               sta FAC+3
+0EBC  60          EVX:    rts
+0EBD  A9 C0       ESTR:   lda #<SBUF
+0EBF  85 1A               sta P3
+0EC1  A9 75               lda #>SBUF
+0EC3  85 1B               sta P3+1
+0EC5  20 19 10            jsr STRGET
+0EC8  20 F6 17            jsr SKIPSP
+0ECB  A2 01               ldx #1
+0ECD  C9 3D               cmp #'='
+0ECF  F0 11               beq ES1
+0ED1  C9 3C               cmp #'<'
+0ED3  D0 44               bne ESMAL
+0ED5  A0 01               ldy #1
+0ED7  B1 10               lda (TXP),y
+0ED9  C9 3E               cmp #'>'
+0EDB  D0 3C               bne ESMAL
+0EDD  20 07 18            jsr INCTXP
+0EE0  A2 02               ldx #2
+0EE2  20 07 18    ES1:    jsr INCTXP
+0EE5  8A                  txa
+0EE6  48                  pha
+0EE7  A9 D0               lda #<SBUF2
+0EE9  85 1A               sta P3
+0EEB  A9 75               lda #>SBUF2
+0EED  85 1B               sta P3+1
+0EEF  20 19 10            jsr STRGET
+0EF2  68                  pla
+0EF3  AA                  tax
+0EF4  A0 00               ldy #0
+0EF6  AD C0 75            lda SBUF
+0EF9  CD D0 75            cmp SBUF2
+0EFC  D0 0F               bne ESNE
+0EFE  85 7A               sta T2
+0F00  C4 7A       ES2:    cpy T2
+0F02  F0 0F               beq ESEQ
+0F04  C8                  iny
+0F05  B9 C0 75            lda SBUF,y
+0F08  D9 D0 75            cmp SBUF2,y
+0F0B  F0 F3               beq ES2
+0F0D  E0 02       ESNE:   cpx #2
+0F0F  F0 9F               beq VERD
+0F11  D0 97               bne FALSO
+0F13  E0 01       ESEQ:   cpx #1
+0F15  F0 99               beq VERD
+0F17  D0 91               bne FALSO
+0F19  4C 2F 19    ESMAL:  jmp ERRSYN
+0F1C  20 4F 0F    EADD:   jsr EMUL
+0F1F  20 F6 17    EA1:    jsr SKIPSP
+0F22  C9 2B               cmp #43
+0F24  F0 05               beq EAMAS
+0F26  C9 2D               cmp #45
+0F28  F0 13               beq EAMEN
+0F2A  60                  rts
+0F2B  20 07 18    EAMAS:  jsr INCTXP
+0F2E  20 9F 15            jsr PUSHF
+0F31  20 4F 0F            jsr EMUL
+0F34  20 C3 15            jsr POPA
+0F37  20 2A 12            jsr ADDAF
+0F3A  4C 1F 0F            jmp EA1
+0F3D  20 07 18    EAMEN:  jsr INCTXP
+0F40  20 9F 15            jsr PUSHF
+0F43  20 4F 0F            jsr EMUL
+0F46  20 C3 15            jsr POPA
+0F49  20 49 12            jsr SUBAF
+0F4C  4C 1F 0F            jmp EA1
+0F4F  20 82 0F    EMUL:   jsr EUN
+0F52  20 F6 17    EM1:    jsr SKIPSP
+0F55  C9 2A               cmp #'*'
+0F57  F0 05               beq EMPOR
+0F59  C9 2F               cmp #'/'
+0F5B  F0 13               beq EMENT
+0F5D  60                  rts
+0F5E  20 07 18    EMPOR:  jsr INCTXP
+0F61  20 9F 15            jsr PUSHF
+0F64  20 82 0F            jsr EUN
+0F67  20 C3 15            jsr POPA
+0F6A  20 E0 12            jsr MULAF
+0F6D  4C 52 0F            jmp EM1
+0F70  20 07 18    EMENT:  jsr INCTXP
+0F73  20 9F 15            jsr PUSHF
+0F76  20 82 0F            jsr EUN
+0F79  20 C3 15            jsr POPA
+0F7C  20 FE 12            jsr DIVAF
+0F7F  4C 52 0F            jmp EM1
+0F82  20 F6 17    EUN:    jsr SKIPSP
+0F85  C9 2D               cmp #45
+0F87  D0 09               bne EU1
+0F89  20 07 18            jsr INCTXP
+0F8C  20 82 0F            jsr EUN
+0F8F  4C 65 12            jmp NEGF
+0F92  C9 2B       EU1:    cmp #43
+0F94  D0 06               bne EU2
+0F96  20 07 18            jsr INCTXP
+0F99  4C 82 0F            jmp EUN
+0F9C  20 B6 0F    EU2:    jsr PRIM
+0F9F  20 F6 17            jsr SKIPSP
+0FA2  C9 5E               cmp #'^'
+0FA4  D0 0F               bne EU3
+0FA6  20 07 18            jsr INCTXP
+0FA9  20 9F 15            jsr PUSHF
+0FAC  20 82 0F            jsr EUN
+0FAF  20 C3 15            jsr POPA
+0FB2  4C 82 14            jmp POWER
+0FB5  60          EU3:    rts
+0FB6  20 F6 17    PRIM:   jsr SKIPSP
+0FB9  C9 28               cmp #'('
+0FBB  D0 0B               bne PM1
+0FBD  20 07 18            jsr INCTXP
+0FC0  20 1C 0E            jsr EVAL
+0FC3  A9 29               lda #')'
+0FC5  4C 1B 18            jmp EXPECT
+0FC8  C9 2E       PM1:    cmp #'.'
+0FCA  F0 35               beq PMNUM
+0FCC  20 2A 18            jsr ISDIG
+0FCF  B0 30               bcs PMNUM
+0FD1  20 36 18            jsr ISLET
+0FD4  B0 03               bcs PM2
+0FD6  4C 2F 19            jmp ERRSYN
+0FD9  A9 5D       PM2:    lda #<KWFN
+0FDB  85 22               sta KWP
+0FDD  A9 09               lda #>KWFN
+0FDF  85 23               sta KWP+1
+0FE1  20 7D 09            jsr KWMATCH
+0FE4  90 1E               bcc PMVAR
+0FE6  48                  pha
+0FE7  20 1C 0E            jsr EVAL
+0FEA  A9 29               lda #')'
+0FEC  20 1B 18            jsr EXPECT
+0FEF  68                  pla
+0FF0  C9 00               cmp #0
+0FF2  D0 03               bne PM3
+0FF4  4C DC 14            jmp FNSQR
+0FF7  C9 01       PM3:    cmp #1
+0FF9  D0 03               bne PM4
+0FFB  4C 7F 12            jmp ABSF
+0FFE  4C 48 14    PM4:    jmp FNINT
+1001  4C 0D 11    PMNUM:  jmp GETNUM
+1004  20 89 10    PMVAR:  jsr GETVAR
+1007  A5 7C               lda VTYPE
+1009  F0 03               beq PM5
+100B  4C 67 19            jmp ERRTIPO
+100E  A0 03       PM5:    ldy #3
+1010  B1 24       PM6:    lda (VPTR),y
+1012  99 30 00            sta FAC,y
+1015  88                  dey
+1016  10 F8               bpl PM6
+1018  60                  rts
+1019  20 F6 17    STRGET: jsr SKIPSP
+101C  C9 22               cmp #'"'
+101E  F0 25               beq SGLIT
+1020  20 36 18            jsr ISLET
+1023  B0 03               bcs SG0
+1025  4C 2F 19            jmp ERRSYN
+1028  20 89 10    SG0:    jsr GETVAR
+102B  A5 7C               lda VTYPE
+102D  D0 03               bne SG1
+102F  4C 67 19            jmp ERRTIPO
+1032  A0 00       SG1:    ldy #0
+1034  B1 24               lda (VPTR),y
+1036  85 7A               sta T2
+1038  B1 24       SG2:    lda (VPTR),y
+103A  91 1A               sta (P3),y
+103C  C4 7A               cpy T2
+103E  F0 04               beq SGX
+1040  C8                  iny
+1041  4C 38 10            jmp SG2
+1044  60          SGX:    rts
+1045  20 07 18    SGLIT:  jsr INCTXP
+1048  A9 00               lda #0
+104A  85 7A               sta T2
+104C  A0 00       SGL1:   ldy #0
+104E  B1 10               lda (TXP),y
+1050  F0 18               beq SGLE
+1052  C9 22               cmp #'"'
+1054  F0 11               beq SGLQ
+1056  A4 7A               ldy T2
+1058  C0 0F               cpy #15
+105A  B0 05               bcs SGL2
+105C  C8                  iny
+105D  91 1A               sta (P3),y
+105F  84 7A               sty T2
+1061  20 07 18    SGL2:   jsr INCTXP
+1064  4C 4C 10            jmp SGL1
+1067  20 07 18    SGLQ:   jsr INCTXP
+106A  A0 00       SGLE:   ldy #0
+106C  A5 7A               lda T2
+106E  91 1A               sta (P3),y
+1070  60                  rts
+1071  20 F6 17    ISSTR:  jsr SKIPSP
+1074  C9 22               cmp #'"'
+1076  F0 0F               beq ISSI
+1078  20 36 18            jsr ISLET
+107B  90 08               bcc ISNO
+107D  A0 01               ldy #1
+107F  B1 10               lda (TXP),y
+1081  C9 24               cmp #'$'
+1083  F0 02               beq ISSI
+1085  18          ISNO:   clc
+1086  60                  rts
+1087  38          ISSI:   sec
+1088  60                  rts
+1089  20 F6 17    GETVAR: jsr SKIPSP
+108C  20 36 18            jsr ISLET
+108F  B0 03               bcs GV0
+1091  4C 2F 19            jmp ERRSYN
+1094  38          GV0:    sec
+1095  E9 41               sbc #'A'
+1097  85 79               sta T1
+1099  20 07 18            jsr INCTXP
+109C  A9 00               lda #0
+109E  85 7A               sta T2
+10A0  85 7C               sta VTYPE
+10A2  A0 00               ldy #0
+10A4  B1 10               lda (TXP),y
+10A6  C9 24               cmp #'$'
+10A8  F0 3D               beq GVS
+10AA  20 2A 18            jsr ISDIG
+10AD  90 08               bcc GVN
+10AF  38                  sec
+10B0  E9 2F               sbc #47
+10B2  85 7A               sta T2
+10B4  20 07 18            jsr INCTXP
+10B7  A9 00       GVN:    lda #0
+10B9  85 25               sta VPTR+1
+10BB  A5 7A               lda T2
+10BD  85 24               sta VPTR
+10BF  A6 79               ldx T1
+10C1  F0 0E               beq GV2
+10C3  18          GV1:    clc
+10C4  A5 24               lda VPTR
+10C6  69 0B               adc #11
+10C8  85 24               sta VPTR
+10CA  90 02               bcc GV1B
+10CC  E6 25               inc VPTR+1
+10CE  CA          GV1B:   dex
+10CF  D0 F2               bne GV1
+10D1  06 24       GV2:    asl VPTR
+10D3  26 25               rol VPTR+1
+10D5  06 24               asl VPTR
+10D7  26 25               rol VPTR+1
+10D9  18                  clc
+10DA  A5 24               lda VPTR
+10DC  69 00               adc #<VARS
+10DE  85 24               sta VPTR
+10E0  A5 25               lda VPTR+1
+10E2  69 6C               adc #>VARS
+10E4  85 25               sta VPTR+1
+10E6  60                  rts
+10E7  20 07 18    GVS:    jsr INCTXP
+10EA  A9 01               lda #1
+10EC  85 7C               sta VTYPE
+10EE  A5 79               lda T1
+10F0  85 24               sta VPTR
+10F2  A9 00               lda #0
+10F4  85 25               sta VPTR+1
+10F6  A2 04               ldx #4
+10F8  06 24       GVS1:   asl VPTR
+10FA  26 25               rol VPTR+1
+10FC  CA                  dex
+10FD  D0 F9               bne GVS1
+10FF  18                  clc
+1100  A5 24               lda VPTR
+1102  69 80               adc #<SVARS
+1104  85 24               sta VPTR
+1106  A5 25               lda VPTR+1
+1108  69 70               adc #>SVARS
+110A  85 25               sta VPTR+1
+110C  60                  rts
+110D  A9 00       GETNUM: lda #0
+110F  85 30               sta FAC
+1111  85 31               sta FAC+1
+1113  85 32               sta FAC+2
+1115  85 33               sta FAC+3
+1117  85 7B               sta T3
+1119  A0 00       GN1:    ldy #0
+111B  B1 10               lda (TXP),y
+111D  20 2A 18            jsr ISDIG
+1120  90 25               bcc GN2
+1122  29 0F               and #$0F
+1124  48                  pha
+1125  20 9E 11            jsr MUL10
+1128  68                  pla
+1129  18                  clc
+112A  65 30               adc FAC
+112C  85 30               sta FAC
+112E  90 06               bcc GN1A
+1130  E6 31               inc FAC+1
+1132  D0 02               bne GN1A
+1134  E6 32               inc FAC+2
+1136  A5 33       GN1A:   lda FAC+3
+1138  D0 0A               bne GNOVF
+113A  A5 32               lda FAC+2
+113C  30 06               bmi GNOVF
+113E  20 07 18            jsr INCTXP
+1141  4C 19 11            jmp GN1
+1144  4C 44 19    GNOVF:  jmp ERROVF
+1147  C9 2E       GN2:    cmp #'.'
+1149  D0 39               bne GN5
+114B  20 07 18            jsr INCTXP
+114E  A0 00               ldy #0
+1150  B1 10               lda (TXP),y
+1152  20 2A 18            jsr ISDIG
+1155  90 2D               bcc GN5
+1157  29 0F               and #$0F
+1159  85 7B               sta T3
+115B  06 7B               asl T3
+115D  0A                  asl A
+115E  0A                  asl A
+115F  0A                  asl A
+1160  18                  clc
+1161  65 7B               adc T3
+1163  85 7B               sta T3
+1165  20 07 18            jsr INCTXP
+1168  A0 00               ldy #0
+116A  B1 10               lda (TXP),y
+116C  20 2A 18            jsr ISDIG
+116F  90 13               bcc GN5
+1171  29 0F               and #$0F
+1173  18                  clc
+1174  65 7B               adc T3
+1176  85 7B               sta T3
+1178  20 07 18    GN4:    jsr INCTXP
+117B  A0 00               ldy #0
+117D  B1 10               lda (TXP),y
+117F  20 2A 18            jsr ISDIG
+1182  B0 F4               bcs GN4
+1184  20 9E 11    GN5:    jsr MUL10
+1187  20 9E 11            jsr MUL10
+118A  18                  clc
+118B  A5 30               lda FAC
+118D  65 7B               adc T3
+118F  85 30               sta FAC
+1191  90 0A               bcc GN6
+1193  E6 31               inc FAC+1
+1195  D0 06               bne GN6
+1197  E6 32               inc FAC+2
+1199  D0 02               bne GN6
+119B  E6 33               inc FAC+3
+119D  60          GN6:    rts
+119E  A2 03       MUL10:  ldx #3
+11A0  B5 30       MU0:    lda FAC,x
+11A2  95 38               sta TMP,x
+11A4  CA                  dex
+11A5  10 F9               bpl MU0
+11A7  20 BC 11            jsr SHLF
+11AA  20 BC 11            jsr SHLF
+11AD  18                  clc
+11AE  A2 00               ldx #0
+11B0  A0 04               ldy #4
+11B2  B5 30       MU1:    lda FAC,x
+11B4  75 38               adc TMP,x
+11B6  95 30               sta FAC,x
+11B8  E8                  inx
+11B9  88                  dey
+11BA  D0 F6               bne MU1
+11BC  06 30       SHLF:   asl FAC
+11BE  26 31               rol FAC+1
+11C0  26 32               rol FAC+2
+11C2  26 33               rol FAC+3
+11C4  60                  rts
+11C5  A0 00       GETLNUM: ldy #0
+11C7  B1 10               lda (TXP),y
+11C9  20 2A 18            jsr ISDIG
+11CC  B0 03               bcs GL0
+11CE  4C 2F 19            jmp ERRSYN
+11D1  A9 00       GL0:    lda #0
+11D3  85 2E               sta LNUM
+11D5  85 2F               sta LNUM+1
+11D7  A0 00       GLN1:   ldy #0
+11D9  B1 10               lda (TXP),y
+11DB  20 2A 18            jsr ISDIG
+11DE  90 40               bcc GLNX
+11E0  29 0F               and #$0F
+11E2  85 79               sta T1
+11E4  A5 2E               lda LNUM
+11E6  85 38               sta TMP
+11E8  A5 2F               lda LNUM+1
+11EA  85 39               sta TMP+1
+11EC  06 2E               asl LNUM
+11EE  26 2F               rol LNUM+1
+11F0  B0 35               bcs GLOVF
+11F2  06 2E               asl LNUM
+11F4  26 2F               rol LNUM+1
+11F6  B0 2F               bcs GLOVF
+11F8  18                  clc
+11F9  A5 2E               lda LNUM
+11FB  65 38               adc TMP
+11FD  85 2E               sta LNUM
+11FF  A5 2F               lda LNUM+1
+1201  65 39               adc TMP+1
+1203  85 2F               sta LNUM+1
+1205  B0 20               bcs GLOVF
+1207  06 2E               asl LNUM
+1209  26 2F               rol LNUM+1
+120B  B0 1A               bcs GLOVF
+120D  18                  clc
+120E  A5 2E               lda LNUM
+1210  65 79               adc T1
+1212  85 2E               sta LNUM
+1214  90 04               bcc GLN2
+1216  E6 2F               inc LNUM+1
+1218  F0 0D               beq GLOVF
+121A  20 07 18    GLN2:   jsr INCTXP
+121D  4C D7 11            jmp GLN1
+1220  A5 2E       GLNX:   lda LNUM
+1222  05 2F               ora LNUM+1
+1224  F0 01               beq GLOVF
+1226  60                  rts
+1227  4C 2F 19    GLOVF:  jmp ERRSYN
+122A  18          ADDAF:  clc
+122B  A5 34               lda ARG
+122D  65 30               adc FAC
+122F  85 30               sta FAC
+1231  A5 35               lda ARG+1
+1233  65 31               adc FAC+1
+1235  85 31               sta FAC+1
+1237  A5 36               lda ARG+2
+1239  65 32               adc FAC+2
+123B  85 32               sta FAC+2
+123D  A5 37               lda ARG+3
+123F  65 33               adc FAC+3
+1241  85 33               sta FAC+3
+1243  70 01               bvs AOVF
+1245  60                  rts
+1246  4C 44 19    AOVF:   jmp ERROVF
+1249  38          SUBAF:  sec
+124A  A5 34               lda ARG
+124C  E5 30               sbc FAC
+124E  85 30               sta FAC
+1250  A5 35               lda ARG+1
+1252  E5 31               sbc FAC+1
+1254  85 31               sta FAC+1
+1256  A5 36               lda ARG+2
+1258  E5 32               sbc FAC+2
+125A  85 32               sta FAC+2
+125C  A5 37               lda ARG+3
+125E  E5 33               sbc FAC+3
+1260  85 33               sta FAC+3
+1262  70 E2               bvs AOVF
+1264  60                  rts
+1265  38          NEGF:   sec
+1266  A9 00               lda #0
+1268  E5 30               sbc FAC
+126A  85 30               sta FAC
+126C  A9 00               lda #0
+126E  E5 31               sbc FAC+1
+1270  85 31               sta FAC+1
+1272  A9 00               lda #0
+1274  E5 32               sbc FAC+2
+1276  85 32               sta FAC+2
+1278  A9 00               lda #0
+127A  E5 33               sbc FAC+3
+127C  85 33               sta FAC+3
+127E  60                  rts
+127F  A5 33       ABSF:   lda FAC+3
+1281  10 03               bpl ABX
+1283  4C 65 12            jmp NEGF
+1286  60          ABX:    rts
+1287  A5 37       ABSA:   lda ARG+3
+1289  10 FB               bpl ABX
+128B  38                  sec
+128C  A9 00               lda #0
+128E  E5 34               sbc ARG
+1290  85 34               sta ARG
+1292  A9 00               lda #0
+1294  E5 35               sbc ARG+1
+1296  85 35               sta ARG+1
+1298  A9 00               lda #0
+129A  E5 36               sbc ARG+2
+129C  85 36               sta ARG+2
+129E  A9 00               lda #0
+12A0  E5 37               sbc ARG+3
+12A2  85 37               sta ARG+3
+12A4  60                  rts
+12A5  38          CMPAF:  sec
+12A6  A5 34               lda ARG
+12A8  E5 30               sbc FAC
+12AA  85 38               sta TMP
+12AC  A5 35               lda ARG+1
+12AE  E5 31               sbc FAC+1
+12B0  85 39               sta TMP+1
+12B2  A5 36               lda ARG+2
+12B4  E5 32               sbc FAC+2
+12B6  85 3A               sta TMP+2
+12B8  A5 37               lda ARG+3
+12BA  E5 33               sbc FAC+3
+12BC  85 3B               sta TMP+3
+12BE  50 02               bvc CM1
+12C0  49 80               eor #$80
+12C2  30 0D       CM1:    bmi CMMEN
+12C4  A5 38               lda TMP
+12C6  05 39               ora TMP+1
+12C8  05 3A               ora TMP+2
+12CA  05 3B               ora TMP+3
+12CC  F0 02               beq CMX
+12CE  A9 01               lda #1
+12D0  60          CMX:    rts
+12D1  A9 FF       CMMEN:  lda #$FF
+12D3  60                  rts
+12D4  A5 37       SIGNOS: lda ARG+3
+12D6  45 33               eor FAC+3
+12D8  85 74               sta SGN
+12DA  20 87 12            jsr ABSA
+12DD  4C 7F 12            jmp ABSF
+12E0  20 D4 12    MULAF:  jsr SIGNOS
+12E3  A2 03               ldx #3
+12E5  B5 34       MA1:    lda ARG,x
+12E7  95 48               sta PROD,x
+12E9  B5 30               lda FAC,x
+12EB  95 3C               sta M2,x
+12ED  CA                  dex
+12EE  10 F5               bpl MA1
+12F0  20 A6 13            jsr MUL32
+12F3  A9 32               lda #50
+12F5  20 61 13            jsr SUMAPROD
+12F8  20 75 13            jsr DIV100
+12FB  4C 84 13            jmp AJUSTA
+12FE  A5 30       DIVAF:  lda FAC
+1300  05 31               ora FAC+1
+1302  05 32               ora FAC+2
+1304  05 33               ora FAC+3
+1306  D0 03               bne DA0
+1308  4C 3D 19            jmp ERRDIV0
+130B  20 D4 12    DA0:    jsr SIGNOS
+130E  A2 03               ldx #3
+1310  B5 30       DA1:    lda FAC,x
+1312  95 40               sta DIVR,x
+1314  B5 34               lda ARG,x
+1316  95 48               sta PROD,x
+1318  CA                  dex
+1319  10 F5               bpl DA1
+131B  20 54 13            jsr PON100
+131E  20 A6 13            jsr MUL32
+1321  A5 43               lda DIVR+3          ; suma DIVR/2 para redondear
+1323  4A                  lsr A
+1324  85 3B               sta TMP+3
+1326  A5 42               lda DIVR+2
+1328  6A                  ror A
+1329  85 3A               sta TMP+2
+132B  A5 41               lda DIVR+1
+132D  6A                  ror A
+132E  85 39               sta TMP+1
+1330  A5 40               lda DIVR
+1332  6A                  ror A
+1333  85 38               sta TMP
+1335  A9 00               lda #0              ; TMP+4..7 (= M2) en cero
+1337  85 3C               sta M2
+1339  85 3D               sta M2+1
+133B  85 3E               sta M2+2
+133D  85 3F               sta M2+3
+133F  18                  clc
+1340  A2 00               ldx #0
+1342  A0 08               ldy #8
+1344  B5 48       DA2:    lda PROD,x
+1346  75 38               adc TMP,x
+1348  95 48               sta PROD,x
+134A  E8                  inx
+134B  88                  dey
+134C  D0 F6               bne DA2
+134E  20 E9 13            jsr DIV64
+1351  4C 84 13            jmp AJUSTA
+1354  A9 64       PON100: lda #100
+1356  85 3C               sta M2
+1358  A9 00               lda #0
+135A  85 3D               sta M2+1
+135C  85 3E               sta M2+2
+135E  85 3F               sta M2+3
+1360  60                  rts
+1361  18          SUMAPROD: clc
+1362  65 48               adc PROD
+1364  85 48               sta PROD
+1366  A2 01               ldx #1
+1368  A0 07               ldy #7
+136A  B5 48       SP1:    lda PROD,x
+136C  69 00               adc #0
+136E  95 48               sta PROD,x
+1370  E8                  inx
+1371  88                  dey
+1372  D0 F6               bne SP1
+1374  60                  rts
+1375  A9 64       DIV100: lda #100
+1377  85 40               sta DIVR
+1379  A9 00               lda #0
+137B  85 41               sta DIVR+1
+137D  85 42               sta DIVR+2
+137F  85 43               sta DIVR+3
+1381  4C E9 13            jmp DIV64
+1384  A5 4C       AJUSTA: lda PROD+4
+1386  05 4D               ora PROD+5
+1388  05 4E               ora PROD+6
+138A  05 4F               ora PROD+7
+138C  D0 15               bne AJOVF
+138E  A5 4B               lda PROD+3
+1390  30 11               bmi AJOVF
+1392  A2 03               ldx #3
+1394  B5 48       AJ1:    lda PROD,x
+1396  95 30               sta FAC,x
+1398  CA                  dex
+1399  10 F9               bpl AJ1
+139B  A5 74               lda SGN
+139D  10 03               bpl AJX
+139F  4C 65 12            jmp NEGF
+13A2  60          AJX:    rts
+13A3  4C 44 19    AJOVF:  jmp ERROVF
+13A6  A9 00       MUL32:  lda #0
+13A8  85 4C               sta PROD+4
+13AA  85 4D               sta PROD+5
+13AC  85 4E               sta PROD+6
+13AE  85 4F               sta PROD+7
+13B0  A0 20               ldy #32
+13B2  A5 48       ML1:    lda PROD
+13B4  29 01               and #1
+13B6  F0 1C               beq ML2
+13B8  18                  clc
+13B9  A5 4C               lda PROD+4
+13BB  65 3C               adc M2
+13BD  85 4C               sta PROD+4
+13BF  A5 4D               lda PROD+5
+13C1  65 3D               adc M2+1
+13C3  85 4D               sta PROD+5
+13C5  A5 4E               lda PROD+6
+13C7  65 3E               adc M2+2
+13C9  85 4E               sta PROD+6
+13CB  A5 4F               lda PROD+7
+13CD  65 3F               adc M2+3
+13CF  85 4F               sta PROD+7
+13D1  4C D5 13            jmp ML3
+13D4  18          ML2:    clc
+13D5  66 4F       ML3:    ror PROD+7
+13D7  66 4E               ror PROD+6
+13D9  66 4D               ror PROD+5
+13DB  66 4C               ror PROD+4
+13DD  66 4B               ror PROD+3
+13DF  66 4A               ror PROD+2
+13E1  66 49               ror PROD+1
+13E3  66 48               ror PROD
+13E5  88                  dey
+13E6  D0 CA               bne ML1
+13E8  60                  rts
+13E9  A9 00       DIV64:  lda #0
+13EB  85 44               sta REM
+13ED  85 45               sta REM+1
+13EF  85 46               sta REM+2
+13F1  85 47               sta REM+3
+13F3  A0 40               ldy #64
+13F5  06 48       DV1:    asl PROD
+13F7  26 49               rol PROD+1
+13F9  26 4A               rol PROD+2
+13FB  26 4B               rol PROD+3
+13FD  26 4C               rol PROD+4
+13FF  26 4D               rol PROD+5
+1401  26 4E               rol PROD+6
+1403  26 4F               rol PROD+7
+1405  26 44               rol REM
+1407  26 45               rol REM+1
+1409  26 46               rol REM+2
+140B  26 47               rol REM+3
+140D  38                  sec
+140E  A5 44               lda REM
+1410  E5 40               sbc DIVR
+1412  85 38               sta TMP
+1414  A5 45               lda REM+1
+1416  E5 41               sbc DIVR+1
+1418  85 39               sta TMP+1
+141A  A5 46               lda REM+2
+141C  E5 42               sbc DIVR+2
+141E  85 3A               sta TMP+2
+1420  A5 47               lda REM+3
+1422  E5 43               sbc DIVR+3
+1424  90 10               bcc DV2
+1426  85 47               sta REM+3
+1428  A5 3A               lda TMP+2
+142A  85 46               sta REM+2
+142C  A5 39               lda TMP+1
+142E  85 45               sta REM+1
+1430  A5 38               lda TMP
+1432  85 44               sta REM
+1434  E6 48               inc PROD
+1436  88          DV2:    dey
+1437  D0 BC               bne DV1
+1439  60                  rts
+143A  A2 03       FAPROD: ldx #3
+143C  B5 30       FP1:    lda FAC,x
+143E  95 48               sta PROD,x
+1440  A9 00               lda #0
+1442  95 4C               sta PROD+4,x
+1444  CA                  dex
+1445  10 F5               bpl FP1
+1447  60                  rts
+1448  A5 33       FNINT:  lda FAC+3
+144A  85 74               sta SGN
+144C  20 7F 12            jsr ABSF
+144F  20 3A 14            jsr FAPROD
+1452  20 75 13            jsr DIV100
+1455  A5 74               lda SGN
+1457  10 12               bpl FI1
+1459  A5 44               lda REM
+145B  F0 0E               beq FI1
+145D  E6 48               inc PROD
+145F  D0 0A               bne FI1
+1461  E6 49               inc PROD+1
+1463  D0 06               bne FI1
+1465  E6 4A               inc PROD+2
+1467  D0 02               bne FI1
+1469  E6 4B               inc PROD+3
+146B  A2 03       FI1:    ldx #3
+146D  B5 48       FI2:    lda PROD,x
+146F  95 30               sta FAC,x
+1471  CA                  dex
+1472  10 F9               bpl FI2
+1474  20 9E 11            jsr MUL10
+1477  20 9E 11            jsr MUL10
+147A  A5 74               lda SGN
+147C  10 03               bpl FI3
+147E  4C 65 12            jmp NEGF
+1481  60          FI3:    rts
+1482  A2 03       POWER:  ldx #3
+1484  B5 34       PW0:    lda ARG,x
+1486  95 70               sta POWB,x
+1488  CA                  dex
+1489  10 F9               bpl PW0
+148B  A5 33               lda FAC+3
+148D  85 85               sta POWS
+148F  20 7F 12            jsr ABSF
+1492  20 3A 14            jsr FAPROD
+1495  20 75 13            jsr DIV100
+1498  A5 49               lda PROD+1
+149A  05 4A               ora PROD+2
+149C  05 4B               ora PROD+3
+149E  F0 03               beq PW1
+14A0  4C 44 19            jmp ERROVF
+14A3  A5 48       PW1:    lda PROD
+14A5  85 84               sta POWN
+14A7  A9 64               lda #100
+14A9  85 30               sta FAC
+14AB  A9 00               lda #0
+14AD  85 31               sta FAC+1
+14AF  85 32               sta FAC+2
+14B1  85 33               sta FAC+3
+14B3  A5 84       PW2:    lda POWN
+14B5  F0 11               beq PW4
+14B7  A2 03               ldx #3
+14B9  B5 70       PW3:    lda POWB,x
+14BB  95 34               sta ARG,x
+14BD  CA                  dex
+14BE  10 F9               bpl PW3
+14C0  20 E0 12            jsr MULAF
+14C3  C6 84               dec POWN
+14C5  4C B3 14            jmp PW2
+14C8  A5 85       PW4:    lda POWS
+14CA  10 0F               bpl PWX
+14CC  A9 64               lda #100
+14CE  85 34               sta ARG
+14D0  A9 00               lda #0
+14D2  85 35               sta ARG+1
+14D4  85 36               sta ARG+2
+14D6  85 37               sta ARG+3
+14D8  4C FE 12            jmp DIVAF
+14DB  60          PWX:    rts
+14DC  A5 33       FNSQR:  lda FAC+3
+14DE  10 03               bpl FS0
+14E0  4C 60 19            jmp ERRARG
+14E3  20 3A 14    FS0:    jsr FAPROD
+14E6  20 54 13            jsr PON100
+14E9  20 A6 13            jsr MUL32
+14EC  A2 07               ldx #7
+14EE  B5 48       FS1:    lda PROD,x
+14F0  95 50               sta SQN,x
+14F2  A9 00               lda #0
+14F4  95 58               sta SQR_,x
+14F6  95 60               sta SQB,x
+14F8  CA                  dex
+14F9  10 F3               bpl FS1
+14FB  A9 40               lda #$40
+14FD  85 67               sta SQB+7
+14FF  A9 20               lda #32
+1501  85 7B               sta T3
+1503  18          FS2:    clc                 ; SQT = SQR_ + SQB
+1504  A2 00               ldx #0
+1506  A0 08               ldy #8
+1508  B5 58       FS3:    lda SQR_,x
+150A  75 60               adc SQB,x
+150C  95 68               sta SQT,x
+150E  E8                  inx
+150F  88                  dey
+1510  D0 F6               bne FS3
+1512  A2 07               ldx #7              ; SQN >= SQT ?
+1514  B5 50       FS4:    lda SQN,x
+1516  D5 68               cmp SQT,x
+1518  90 29               bcc FSMEN
+151A  D0 03               bne FSMAY
+151C  CA                  dex
+151D  10 F5               bpl FS4
+151F  38          FSMAY:  sec                 ; SQN -= SQT
+1520  A2 00               ldx #0
+1522  A0 08               ldy #8
+1524  B5 50       FS5:    lda SQN,x
+1526  F5 68               sbc SQT,x
+1528  95 50               sta SQN,x
+152A  E8                  inx
+152B  88                  dey
+152C  D0 F6               bne FS5
+152E  20 8E 15            jsr SQRSHR
+1531  18                  clc                 ; SQR_ += SQB
+1532  A2 00               ldx #0
+1534  A0 08               ldy #8
+1536  B5 58       FS6:    lda SQR_,x
+1538  75 60               adc SQB,x
+153A  95 58               sta SQR_,x
+153C  E8                  inx
+153D  88                  dey
+153E  D0 F6               bne FS6
+1540  4C 46 15            jmp FS7
+1543  20 8E 15    FSMEN:  jsr SQRSHR
+1546  46 67       FS7:    lsr SQB+7           ; SQB >>= 2
+1548  66 66               ror SQB+6
+154A  66 65               ror SQB+5
+154C  66 64               ror SQB+4
+154E  66 63               ror SQB+3
+1550  66 62               ror SQB+2
+1552  66 61               ror SQB+1
+1554  66 60               ror SQB
+1556  46 67               lsr SQB+7
+1558  66 66               ror SQB+6
+155A  66 65               ror SQB+5
+155C  66 64               ror SQB+4
+155E  66 63               ror SQB+3
+1560  66 62               ror SQB+2
+1562  66 61               ror SQB+1
+1564  66 60               ror SQB
+1566  C6 7B               dec T3
+1568  D0 99               bne FS2
+156A  A2 07               ldx #7              ; redondeo: si SQN > SQR_ suma 1
+156C  B5 50       FS8:    lda SQN,x
+156E  D5 58               cmp SQR_,x
+1570  90 12               bcc FS10
+1572  D0 06               bne FS9
+1574  CA                  dex
+1575  10 F5               bpl FS8
+1577  4C 84 15            jmp FS10
+157A  E6 58       FS9:    inc SQR_
+157C  D0 06               bne FS10
+157E  E6 59               inc SQR_+1
+1580  D0 02               bne FS10
+1582  E6 5A               inc SQR_+2
+1584  A2 03       FS10:   ldx #3
+1586  B5 58       FS11:   lda SQR_,x
+1588  95 30               sta FAC,x
+158A  CA                  dex
+158B  10 F9               bpl FS11
+158D  60                  rts
+158E  46 5F       SQRSHR: lsr SQR_+7
+1590  66 5E               ror SQR_+6
+1592  66 5D               ror SQR_+5
+1594  66 5C               ror SQR_+4
+1596  66 5B               ror SQR_+3
+1598  66 5A               ror SQR_+2
+159A  66 59               ror SQR_+1
+159C  66 58               ror SQR_
+159E  60                  rts
+159F  A6 76       PUSHF:  ldx VSP
+15A1  E0 FC               cpx #252
+15A3  90 03               bcc PU1
+15A5  4C 6E 19            jmp ERRPILA
+15A8  A5 30       PU1:    lda FAC
+15AA  9D 00 73            sta VSTK,x
+15AD  A5 31               lda FAC+1
+15AF  9D 01 73            sta VSTK+1,x
+15B2  A5 32               lda FAC+2
+15B4  9D 02 73            sta VSTK+2,x
+15B7  A5 33               lda FAC+3
+15B9  9D 03 73            sta VSTK+3,x
+15BC  E8                  inx
+15BD  E8                  inx
+15BE  E8                  inx
+15BF  E8                  inx
+15C0  86 76               stx VSP
+15C2  60                  rts
+15C3  A6 76       POPA:   ldx VSP
+15C5  CA                  dex
+15C6  CA                  dex
+15C7  CA                  dex
+15C8  CA                  dex
+15C9  86 76               stx VSP
+15CB  BD 00 73            lda VSTK,x
+15CE  85 34               sta ARG
+15D0  BD 01 73            lda VSTK+1,x
+15D3  85 35               sta ARG+1
+15D5  BD 02 73            lda VSTK+2,x
+15D8  85 36               sta ARG+2
+15DA  BD 03 73            lda VSTK+3,x
+15DD  85 37               sta ARG+3
+15DF  60                  rts
+15E0  A5 33       PRNUM:  lda FAC+3
+15E2  10 0B               bpl PN1
+15E4  A9 2D               lda #45
+15E6  20 CC 18            jsr CHOUT
+15E9  20 65 12            jsr NEGF
+15EC  4C F4 15            jmp PN2
+15EF  A9 20       PN1:    lda #' '
+15F1  20 CC 18            jsr CHOUT
+15F4  20 3A 14    PN2:    jsr FAPROD
+15F7  20 75 13            jsr DIV100
+15FA  A5 44               lda REM
+15FC  85 7B               sta T3
+15FE  A2 03               ldx #3
+1600  B5 48       PN3:    lda PROD,x
+1602  95 38               sta TMP,x
+1604  CA                  dex
+1605  10 F9               bpl PN3
+1607  20 37 16            jsr PRDEC32
+160A  A5 7B               lda T3
+160C  F0 24               beq PN9
+160E  A9 2E               lda #'.'
+1610  20 CC 18            jsr CHOUT
+1613  A5 7B               lda T3
+1615  A2 00               ldx #0
+1617  C9 0A       PN4:    cmp #10
+1619  90 06               bcc PN5
+161B  E9 0A               sbc #10
+161D  E8                  inx
+161E  4C 17 16            jmp PN4
+1621  85 7A       PN5:    sta T2
+1623  8A                  txa
+1624  09 30               ora #'0'
+1626  20 CC 18            jsr CHOUT
+1629  A5 7A               lda T2
+162B  F0 05               beq PN9
+162D  09 30               ora #'0'
+162F  20 CC 18            jsr CHOUT
+1632  A9 20       PN9:    lda #' '
+1634  4C CC 18            jmp CHOUT
+1637  A9 00       PRDEC32: lda #0
+1639  85 79               sta T1
+163B  20 56 16    PD1:    jsr DIV10
+163E  48                  pha
+163F  E6 79               inc T1
+1641  A5 38               lda TMP
+1643  05 39               ora TMP+1
+1645  05 3A               ora TMP+2
+1647  05 3B               ora TMP+3
+1649  D0 F0               bne PD1
+164B  68          PD2:    pla
+164C  09 30               ora #'0'
+164E  20 CC 18            jsr CHOUT
+1651  C6 79               dec T1
+1653  D0 F6               bne PD2
+1655  60                  rts
+1656  A9 00       DIV10:  lda #0
+1658  A2 20               ldx #32
+165A  06 38       D10A:   asl TMP
+165C  26 39               rol TMP+1
+165E  26 3A               rol TMP+2
+1660  26 3B               rol TMP+3
+1662  2A                  rol A
+1663  C9 0A               cmp #10
+1665  90 04               bcc D10B
+1667  E9 0A               sbc #10
+1669  E6 38               inc TMP
+166B  CA          D10B:   dex
+166C  D0 EC               bne D10A
+166E  60                  rts
+166F  A0 01       PRLINEA: ldy #1
+1671  B1 12               lda (CURL),y
+1673  85 38               sta TMP
+1675  C8                  iny
+1676  B1 12               lda (CURL),y
+1678  85 39               sta TMP+1
+167A  A9 00               lda #0
+167C  85 3A               sta TMP+2
+167E  85 3B               sta TMP+3
+1680  4C 37 16            jmp PRDEC32
+1683  A9 FC       FINDGE: lda #<PSTART
+1685  85 16               sta P1
+1687  A9 1A               lda #>PSTART
+1689  85 17               sta P1+1
+168B  A0 00       FG1:    ldy #0
+168D  B1 16               lda (P1),y
+168F  F0 19               beq FGFIN
+1691  A0 02               ldy #2
+1693  B1 16               lda (P1),y
+1695  C5 2F               cmp LNUM+1
+1697  90 14               bcc FGSIG
+1699  D0 0C               bne FGMAY
+169B  88                  dey
+169C  B1 16               lda (P1),y
+169E  C5 2E               cmp LNUM
+16A0  90 0B               bcc FGSIG
+16A2  D0 03               bne FGMAY
+16A4  A9 00               lda #0
+16A6  60                  rts
+16A7  A9 01       FGMAY:  lda #1
+16A9  60                  rts
+16AA  A9 02       FGFIN:  lda #2
+16AC  60                  rts
+16AD  A0 00       FGSIG:  ldy #0
+16AF  B1 16               lda (P1),y
+16B1  18                  clc
+16B2  65 16               adc P1
+16B4  85 16               sta P1
+16B6  90 D3               bcc FG1
+16B8  E6 17               inc P1+1
+16BA  4C 8B 16            jmp FG1
+16BD  20 F6 17    STORELN: jsr SKIPSP
+16C0  A0 00               ldy #0
+16C2  B1 10       SN1:    lda (TXP),y
+16C4  F0 03               beq SN2
+16C6  C8                  iny
+16C7  D0 F9               bne SN1
+16C9  84 81       SN2:    sty LLEN
+16CB  20 83 16            jsr FINDGE
+16CE  C9 00               cmp #0
+16D0  D0 3A               bne SN3
+16D2  A0 00               ldy #0              ; borrar la linea existente
+16D4  B1 16               lda (P1),y
+16D6  85 79               sta T1
+16D8  18                  clc
+16D9  65 16               adc P1
+16DB  85 1C               sta SRC
+16DD  A5 17               lda P1+1
+16DF  69 00               adc #0
+16E1  85 1D               sta SRC+1
+16E3  A5 16               lda P1
+16E5  85 1E               sta DST
+16E7  A5 17               lda P1+1
+16E9  85 1F               sta DST+1
+16EB  38                  sec
+16EC  A5 14               lda PEND
+16EE  E5 1C               sbc SRC
+16F0  85 20               sta CNT
+16F2  A5 15               lda PEND+1
+16F4  E5 1D               sbc SRC+1
+16F6  85 21               sta CNT+1
+16F8  E6 20               inc CNT
+16FA  D0 02               bne SN2B
+16FC  E6 21               inc CNT+1
+16FE  20 90 17    SN2B:   jsr MOVEDN
+1701  38                  sec
+1702  A5 14               lda PEND
+1704  E5 79               sbc T1
+1706  85 14               sta PEND
+1708  B0 02               bcs SN3
+170A  C6 15               dec PEND+1
+170C  A5 81       SN3:    lda LLEN
+170E  D0 01               bne SN4
+1710  60                  rts
+1711  18          SN4:    clc
+1712  69 04               adc #4
+1714  85 79               sta T1
+1716  18                  clc
+1717  A5 14               lda PEND
+1719  65 79               adc T1
+171B  85 18               sta P2
+171D  A5 15               lda PEND+1
+171F  69 00               adc #0
+1721  85 19               sta P2+1
+1723  A9 6B               lda #>PROGTOP
+1725  C5 19               cmp P2+1
+1727  90 08               bcc SNLLENA
+1729  D0 09               bne SN5
+172B  A9 FF               lda #<PROGTOP
+172D  C5 18               cmp P2
+172F  B0 03               bcs SN5
+1731  4C 4B 19    SNLLENA: jmp ERRMEM
+1734  A5 16       SN5:    lda P1              ; abre lugar: [P1..PEND] sube T1 bytes
+1736  85 1C               sta SRC
+1738  A5 17               lda P1+1
+173A  85 1D               sta SRC+1
+173C  18                  clc
+173D  A5 16               lda P1
+173F  65 79               adc T1
+1741  85 1E               sta DST
+1743  A5 17               lda P1+1
+1745  69 00               adc #0
+1747  85 1F               sta DST+1
+1749  38                  sec
+174A  A5 14               lda PEND
+174C  E5 16               sbc P1
+174E  85 20               sta CNT
+1750  A5 15               lda PEND+1
+1752  E5 17               sbc P1+1
+1754  85 21               sta CNT+1
+1756  E6 20               inc CNT
+1758  D0 02               bne SN6
+175A  E6 21               inc CNT+1
+175C  20 B4 17    SN6:    jsr MOVEUP
+175F  A5 18               lda P2
+1761  85 14               sta PEND
+1763  A5 19               lda P2+1
+1765  85 15               sta PEND+1
+1767  A0 00               ldy #0
+1769  A5 79               lda T1
+176B  91 16               sta (P1),y
+176D  C8                  iny
+176E  A5 2E               lda LNUM
+1770  91 16               sta (P1),y
+1772  C8                  iny
+1773  A5 2F               lda LNUM+1
+1775  91 16               sta (P1),y
+1777  18                  clc
+1778  A5 16               lda P1
+177A  69 03               adc #3
+177C  85 18               sta P2
+177E  A5 17               lda P1+1
+1780  69 00               adc #0
+1782  85 19               sta P2+1
+1784  A0 00               ldy #0
+1786  B1 10       SN7:    lda (TXP),y
+1788  91 18               sta (P2),y
+178A  F0 03               beq SN8
+178C  C8                  iny
+178D  D0 F7               bne SN7
+178F  60          SN8:    rts
+1790  A0 00       MOVEDN: ldy #0
+1792  A5 20       MD1:    lda CNT
+1794  05 21               ora CNT+1
+1796  F0 1B               beq MDX
+1798  B1 1C               lda (SRC),y
+179A  91 1E               sta (DST),y
+179C  E6 1C               inc SRC
+179E  D0 02               bne MD2
+17A0  E6 1D               inc SRC+1
+17A2  E6 1E       MD2:    inc DST
+17A4  D0 02               bne MD3
+17A6  E6 1F               inc DST+1
+17A8  A5 20       MD3:    lda CNT
+17AA  D0 02               bne MD4
+17AC  C6 21               dec CNT+1
+17AE  C6 20       MD4:    dec CNT
+17B0  4C 92 17            jmp MD1
+17B3  60          MDX:    rts
+17B4  18          MOVEUP: clc
+17B5  A5 1C               lda SRC
+17B7  65 20               adc CNT
+17B9  85 1C               sta SRC
+17BB  A5 1D               lda SRC+1
+17BD  65 21               adc CNT+1
+17BF  85 1D               sta SRC+1
+17C1  18                  clc
+17C2  A5 1E               lda DST
+17C4  65 20               adc CNT
+17C6  85 1E               sta DST
+17C8  A5 1F               lda DST+1
+17CA  65 21               adc CNT+1
+17CC  85 1F               sta DST+1
+17CE  A0 00               ldy #0
+17D0  A5 20       MV1:    lda CNT
+17D2  05 21               ora CNT+1
+17D4  F0 1F               beq MVX
+17D6  A5 1C               lda SRC
+17D8  D0 02               bne MV2
+17DA  C6 1D               dec SRC+1
+17DC  C6 1C       MV2:    dec SRC
+17DE  A5 1E               lda DST
+17E0  D0 02               bne MV3
+17E2  C6 1F               dec DST+1
+17E4  C6 1E       MV3:    dec DST
+17E6  B1 1C               lda (SRC),y
+17E8  91 1E               sta (DST),y
+17EA  A5 20               lda CNT
+17EC  D0 02               bne MV4
+17EE  C6 21               dec CNT+1
+17F0  C6 20       MV4:    dec CNT
+17F2  4C D0 17            jmp MV1
+17F5  60          MVX:    rts
+17F6  A0 00       SKIPSP: ldy #0
+17F8  B1 10       SK1:    lda (TXP),y
+17FA  C9 20               cmp #' '
+17FC  D0 06               bne SKX
+17FE  20 07 18            jsr INCTXP
+1801  4C F8 17            jmp SK1
+1804  09 00       SKX:    ora #0
+1806  60                  rts
+1807  E6 10       INCTXP: inc TXP
+1809  D0 02               bne IT1
+180B  E6 11               inc TXP+1
+180D  60          IT1:    rts
+180E  A0 00       SKIPEOL: ldy #0
+1810  B1 10       SE1:    lda (TXP),y
+1812  F0 06               beq SEX
+1814  20 07 18            jsr INCTXP
+1817  4C 10 18            jmp SE1
+181A  60          SEX:    rts
+181B  85 79       EXPECT: sta T1
+181D  20 F6 17            jsr SKIPSP
+1820  C5 79               cmp T1
+1822  F0 03               beq EXP1
+1824  4C 2F 19            jmp ERRSYN
+1827  4C 07 18    EXP1:   jmp INCTXP
+182A  C9 30       ISDIG:  cmp #'0'
+182C  90 06               bcc NOES
+182E  C9 3A               cmp #':'
+1830  B0 02               bcs NOES
+1832  38                  sec
+1833  60                  rts
+1834  18          NOES:   clc
+1835  60                  rts
+1836  C9 41       ISLET:  cmp #'A'
+1838  90 FA               bcc NOES
+183A  C9 5B               cmp #'['
+183C  B0 F6               bcs NOES
+183E  38                  sec
+183F  60                  rts
+1840  A0 00       GETLINE: ldy #0
+1842  20 EB 18    GT1:    jsr CHIN
+1845  C9 0D               cmp #13
+1847  F0 4F               beq GTCR
+1849  C9 0A               cmp #10
+184B  D0 0B               bne GT0
+184D  A5 8B               lda LASTCR          ; LF: fin de linea si no viene despues de CR
+184F  F0 4B               beq GTFIN
+1851  A9 00               lda #0
+1853  85 8B               sta LASTCR
+1855  4C 42 18            jmp GT1
+1858  48          GT0:    pha
+1859  A9 00               lda #0
+185B  85 8B               sta LASTCR
+185D  68                  pla
+185E  C9 03               cmp #3
+1860  D0 06               bne GT2
+1862  20 E1 18            jsr CRLF
+1865  4C 1A 08            jmp WARM
+1868  C9 08       GT2:    cmp #8
+186A  F0 15               beq GTBS
+186C  C9 7F               cmp #127
+186E  F0 11               beq GTBS
+1870  C9 20               cmp #' '
+1872  90 CE               bcc GT1
+1874  C0 50               cpy #80
+1876  B0 CA               bcs GT1
+1878  91 1A               sta (P3),y
+187A  C8                  iny
+187B  20 CC 18            jsr CHOUT
+187E  4C 42 18            jmp GT1
+1881  C0 00       GTBS:   cpy #0
+1883  F0 BD               beq GT1
+1885  88                  dey
+1886  A9 08               lda #8
+1888  20 CC 18            jsr CHOUT
+188B  A9 20               lda #' '
+188D  20 CC 18            jsr CHOUT
+1890  A9 08               lda #8
+1892  20 CC 18            jsr CHOUT
+1895  4C 42 18            jmp GT1
+1898  A9 01       GTCR:   lda #1
+189A  85 8B               sta LASTCR
+189C  A9 00       GTFIN:  lda #0
+189E  91 1A               sta (P3),y
+18A0  20 E1 18            jsr CRLF
+18A3  A0 00               ldy #0
+18A5  84 7A               sty T2
+18A7  B1 1A       GT3:    lda (P3),y
+18A9  F0 20               beq GTX
+18AB  C9 22               cmp #'"'
+18AD  D0 09               bne GT4
+18AF  A5 7A               lda T2
+18B1  49 01               eor #1
+18B3  85 7A               sta T2
+18B5  4C C8 18            jmp GT5
+18B8  A6 7A       GT4:    ldx T2
+18BA  D0 0C               bne GT5
+18BC  C9 61               cmp #'a'
+18BE  90 08               bcc GT5
+18C0  C9 7B               cmp #'{'
+18C2  B0 04               bcs GT5
+18C4  29 DF               and #$DF
+18C6  91 1A               sta (P3),y
+18C8  C8          GT5:    iny
+18C9  D0 DC               bne GT3
+18CB  60          GTX:    rts
+18CC  48          CHOUT:  pha
+18CD  C9 0D               cmp #13
+18CF  D0 06               bne CO1
+18D1  A9 00               lda #0
+18D3  85 75               sta POS
+18D5  F0 06               beq CO2
+18D7  C9 20       CO1:    cmp #' '
+18D9  90 02               bcc CO2
+18DB  E6 75               inc POS
+18DD  68          CO2:    pla
+18DE  4C B2 1A            jmp OUTRAW
+18E1  A9 0D       CRLF:   lda #13
+18E3  20 CC 18            jsr CHOUT
+18E6  A9 0A               lda #10
+18E8  4C CC 18            jmp CHOUT
+18EB  A5 83       CHIN:   lda PEEKF
+18ED  F0 07               beq CI1
+18EF  A9 00               lda #0
+18F1  85 83               sta PEEKF
+18F3  A5 82               lda PEEK
+18F5  60                  rts
+18F6  4C D5 1A    CI1:    jmp INRAW
+18F9  A5 83       CHKBRK: lda PEEKF
+18FB  D0 0B               bne CB1
+18FD  20 EE 1A            jsr POLLRAW
+1900  90 06               bcc CB1
+1902  85 82               sta PEEK
+1904  A9 01               lda #1
+1906  85 83               sta PEEKF
+1908  A5 83       CB1:    lda PEEKF
+190A  F0 11               beq CBX
+190C  A5 82               lda PEEK
+190E  C9 03               cmp #3
+1910  D0 0B               bne CBX
+1912  A9 00               lda #0
+1914  85 83               sta PEEKF
+1916  A2 95               ldx #<E_BRK
+1918  A0 1A               ldy #>E_BRK
+191A  4C 72 19            jmp ERROR
+191D  60          CBX:    rts
+191E  86 2A       PRSTR:  stx MSGP
+1920  84 2B               sty MSGP+1
+1922  A0 00               ldy #0
+1924  B1 2A       PS1:    lda (MSGP),y
+1926  F0 06               beq PSX
+1928  20 CC 18            jsr CHOUT
+192B  C8                  iny
+192C  D0 F6               bne PS1
+192E  60          PSX:    rts
+192F  A2 F7       ERRSYN: ldx #<E_SYN
+1931  A0 19               ldy #>E_SYN
+1933  4C 72 19            jmp ERROR
+1936  A2 09       ERRLIN: ldx #<E_LIN
+1938  A0 1A               ldy #>E_LIN
+193A  4C 72 19            jmp ERROR
+193D  A2 19       ERRDIV0: ldx #<E_DIV
+193F  A0 1A               ldy #>E_DIV
+1941  4C 72 19            jmp ERROR
+1944  A2 2D       ERROVF: ldx #<E_OVF
+1946  A0 1A               ldy #>E_OVF
+1948  4C 72 19            jmp ERROR
+194B  A2 36       ERRMEM: ldx #<E_MEM
+194D  A0 1A               ldy #>E_MEM
+194F  4C 72 19            jmp ERROR
+1952  A2 44       ERRRET: ldx #<E_RET
+1954  A0 1A               ldy #>E_RET
+1956  4C 72 19            jmp ERROR
+1959  A2 55       ERRNEXT: ldx #<E_NEXT
+195B  A0 1A               ldy #>E_NEXT
+195D  4C 72 19            jmp ERROR
+1960  A2 62       ERRARG: ldx #<E_ARG
+1962  A0 1A               ldy #>E_ARG
+1964  4C 72 19            jmp ERROR
+1967  A2 75       ERRTIPO: ldx #<E_TIPO
+1969  A0 1A               ldy #>E_TIPO
+196B  4C 72 19            jmp ERROR
+196E  A2 82       ERRPILA: ldx #<E_PILA
+1970  A0 1A               ldy #>E_PILA
+1972  86 2C       ERROR:  stx ERRP
+1974  84 2D               sty ERRP+1
+1976  A5 75               lda POS
+1978  F0 03               beq ER1
+197A  20 E1 18            jsr CRLF
+197D  A9 3F       ER1:    lda #'?'
+197F  20 CC 18            jsr CHOUT
+1982  A6 2C               ldx ERRP
+1984  A4 2D               ldy ERRP+1
+1986  20 1E 19            jsr PRSTR
+1989  A5 12               lda CURL
+198B  05 13               ora CURL+1
+198D  F0 0A               beq ER2
+198F  A2 DB               ldx #<M_EN
+1991  A0 19               ldy #>M_EN
+1993  20 1E 19            jsr PRSTR
+1996  20 6F 16            jsr PRLINEA
+1999  20 E1 18    ER2:    jsr CRLF
+199C  4C 1A 08            jmp WARM
+199F  0D 0A 36 35 M_HOLA: .byte 13, 10, "6502 BASIC - W65C816SXB  (numeros con 2 decimales)", 13, 10, 0
+19D6  4F 4B 0D 0A M_OK:   .byte "OK", 13, 10, 0
+19DB  20 45 4E 20 M_EN:   .byte " EN ", 0
+19E0  44 45 54 45 M_STOP: .byte "DETENIDO EN ", 0
+19ED  3F 52 45 50 M_REPITA: .byte "?REPITA", 13, 10, 0
+19F7  45 52 52 4F E_SYN:  .byte "ERROR DE SINTAXIS", 0
+1A09  4C 49 4E 45 E_LIN:  .byte "LINEA NO EXISTE", 0
+1A19  44 49 56 49 E_DIV:  .byte "DIVISION ENTRE CERO", 0
+1A2D  44 45 53 42 E_OVF:  .byte "DESBORDE", 0
+1A36  4D 45 4D 4F E_MEM:  .byte "MEMORIA LLENA", 0
+1A44  52 45 54 55 E_RET:  .byte "RETURN SIN GOSUB", 0
+1A55  4E 45 58 54 E_NEXT: .byte "NEXT SIN FOR", 0
+1A62  41 52 47 55 E_ARG:  .byte "ARGUMENTO INVALIDO", 0
+1A75  54 49 50 4F E_TIPO: .byte "TIPO DE DATO", 0
+1A82  44 45 4D 41 E_PILA: .byte "DEMASIADOS NIVELES", 0
+1A95  49 4E 54 45 E_BRK:  .byte "INTERRUMPIDO", 0
+1AA2  A9 08       IOINIT: lda #$08            ; RD# = 1, WR = 0
+1AA4  8D E0 7F            sta USB_ORB
+1AA7  A9 0C               lda #$0C            ; PB2, PB3 salidas
+1AA9  8D E2 7F            sta USB_DDRB
+1AAC  A9 00               lda #0
+1AAE  8D E3 7F            sta USB_DDRA
+1AB1  60                  rts
+1AB2  48          OUTRAW: pha
+1AB3  AD E0 7F    OR1:    lda USB_ORB
+1AB6  29 01               and #$01
+1AB8  D0 F9               bne OR1
+1ABA  68                  pla
+1ABB  48                  pha
+1ABC  8D E1 7F            sta USB_ORA
+1ABF  A9 FF               lda #$FF
+1AC1  8D E3 7F            sta USB_DDRA
+1AC4  A9 0C               lda #$0C            ; WR = 1
+1AC6  8D E0 7F            sta USB_ORB
+1AC9  A9 08               lda #$08            ; WR = 0: el FT245R toma el dato
+1ACB  8D E0 7F            sta USB_ORB
+1ACE  A9 00               lda #0
+1AD0  8D E3 7F            sta USB_DDRA
+1AD3  68                  pla
+1AD4  60                  rts
+1AD5  AD E0 7F    INRAW:  lda USB_ORB
+1AD8  29 02               and #$02
+1ADA  D0 F9               bne INRAW
+1ADC  A9 00       RDBYTE: lda #$00            ; RD# = 0
+1ADE  8D E0 7F            sta USB_ORB
+1AE1  EA                  nop
+1AE2  EA                  nop
+1AE3  AD E1 7F            lda USB_ORA
+1AE6  48                  pha
+1AE7  A9 08               lda #$08            ; RD# = 1
+1AE9  8D E0 7F            sta USB_ORB
+1AEC  68                  pla
+1AED  60                  rts
+1AEE  AD E0 7F    POLLRAW: lda USB_ORB
+1AF1  29 02               and #$02
+1AF3  F0 02               beq PO1
+1AF5  18                  clc
+1AF6  60                  rts
+1AF7  20 DC 1A    PO1:    jsr RDBYTE
+1AFA  38                  sec
+1AFB  60                  rts
+1AFC  00          PSTART: .byte 0

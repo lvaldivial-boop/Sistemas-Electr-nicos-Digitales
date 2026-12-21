@@ -1,0 +1,61 @@
+BASIC EN LA W65C816SXB DESDE LA MAC (sin WDC Tools)
+
+Todo va por el micro USB de la tarjeta: el mismo cable la alimenta, carga el
+programa y sirve de terminal. macOS ya trae el controlador del chip USB (FTDI).
+
+Archivos
+  sxb_carga.py     carga un .bin en la RAM de la SXB, lo ejecuta y queda como terminal
+  basic_sxb.bin    interprete BASIC (6502), se carga en $0800
+  cuadratica.bas   el programa de la ecuacion cuadratica
+  basic65.s, io_sxb.s, basic_sxb.s, basic_sxb.lst   fuente y listado
+  asm65.py         ensamblador, por si cambias el BASIC
+  prueba_sxb.py, emu6502.py   simulador de la SXB para probar sin la tarjeta
+
+1. Preparar la Mac (una sola vez), en la app Terminal:
+     python3 --version                 (si no lo tienes, macOS ofrece instalarlo, o bajalo de python.org)
+     python3 -m pip install pyserial   (si pip se queja, agrega --user)
+
+2. Conectar la SXB por micro USB y buscar su puerto:
+     ls /dev/cu.usbserial*
+   Aparece algo como /dev/cu.usbserial-A10KXYZ. Tambien:  python3 sxb_carga.py --lista
+
+3. Cargar el BASIC, teclearle la cuadratica y quedarse en la terminal (un solo comando,
+   en la carpeta donde descomprimiste esto):
+     python3 sxb_carga.py /dev/cu.usbserial-A10KXYZ basic_sxb.bin --dir 0800 --enviar cuadratica.bas --terminal
+
+   Debe decir "Tarjeta encontrada: CPU W65C816", "Cargados y verificados 4861 bytes",
+   "Ejecutando desde $0800", el saludo del BASIC y las lineas del programa.
+
+4. En la terminal escribe RUN:
+     SOLUCION DE A*X^2 + B*X + C = 0
+     A? 2
+     B? 3
+     C? -5
+     DISCRIMINANTE = 49
+     DOS RAICES REALES
+     X1= 1
+     X2=-2.5
+     OTRA ECUACION (S/N)? N
+     OK
+   Prueba tambien 1, 2, 5 (raices complejas: -1 + 2 i) y 1, 2, 1 (raiz doble -1).
+   Otros comandos: LIST, NEW, y cualquier instruccion directa como PRINT SQR(2).
+   Ctrl-C detiene un programa. Ctrl-] sale de la terminal.
+
+5. Para volver a empezar: sal con Ctrl-], presiona RESET en la tarjeta y repite el paso 3.
+   Si solo quieres volver a la terminal sin recargar:
+     python3 -m serial.tools.miniterm /dev/cu.usbserial-A10KXYZ 115200 --eol CR
+   (o:  screen /dev/cu.usbserial-A10KXYZ 115200   y se sale con Ctrl-A, K)
+
+Si algo falla
+  - "La SXB no responde": presiona RESET en la tarjeta y repite; prueba con --sin-reset.
+  - No aparece /dev/cu.usbserial*: prueba otro cable (algunos solo dan corriente) u otro puerto USB.
+  - Probar sin la tarjeta:  python3 prueba_sxb.py --bas cuadratica.bas --entrada 'RUN\r2\r3\r-5\rN\r'
+
+En Windows es igual con  py  en lugar de  python3  y COM5 en lugar de /dev/cu.usbserial-...;
+para la terminal tambien sirve PuTTY en ese COM (Flow control: None).
+
+El BASIC (numeros de 32 bits en centesimas, 2 decimales) es una version para 6502 del
+BASIC de la computadora HC11 del apendice H: PRINT, INPUT, LET, IF..THEN, GOTO, GOSUB,
+RETURN, FOR..NEXT, END, STOP, REM, + - * / ^, comparaciones, SQR, ABS, INT, A..Z9 y A$..Z$.
+Se probo completo en el simulador; sxb_carga.py se probo contra una simulacion del protocolo
+del monitor de WDC. Todavia no se ha corrido en la tarjeta.
