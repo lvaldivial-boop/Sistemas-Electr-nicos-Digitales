@@ -1,0 +1,65 @@
+2000  78          inicio: sei
+2001  D8                  cld
+2002  A2 FF               ldx #$FF
+2004  9A                  txs
+2005  A9 08               lda #$08            ; RD# = 1, WR = 0
+2007  8D E0 7F            sta USB_ORB
+200A  A9 0C               lda #$0C            ; PB2 y PB3 salidas; PB0, PB1 entradas
+200C  8D E2 7F            sta USB_DDRB
+200F  A9 00               lda #$00
+2011  8D E3 7F            sta USB_DDRA        ; datos como entradas mientras no se escribe
+2014  A9 FF               lda #$FF
+2016  8D C2 7F            sta VIA_DDRB        ; LED
+2019  A9 00               lda #$00
+201B  8D 00 02            sta CUENTA
+201E  8D C0 7F            sta VIA_ORB
+2021  20 4E 20            jsr getc            ; espera la primera tecla (PuTTY ya abierto)
+2024  A2 00               ldx #0
+2026  BD 8A 20    saludo: lda mensaje,x
+2029  F0 06               beq eco
+202B  20 67 20            jsr putc
+202E  E8                  inx
+202F  D0 F5               bne saludo
+2031  20 4E 20    eco:    jsr getc
+2034  20 67 20            jsr putc
+2037  A8                  tay
+2038  EE 00 02            inc CUENTA
+203B  AD 00 02            lda CUENTA
+203E  8D C0 7F            sta VIA_ORB
+2041  98                  tya
+2042  C9 0D               cmp #13
+2044  D0 EB               bne eco
+2046  A9 0A               lda #10
+2048  20 67 20            jsr putc
+204B  4C 31 20            jmp eco
+204E  AD E0 7F    getc:   lda USB_ORB
+2051  29 02               and #$02            ; RXF# = 0 cuando hay un byte
+2053  D0 F9               bne getc
+2055  A9 00               lda #$00            ; RD# = 0
+2057  8D E0 7F            sta USB_ORB
+205A  EA                  nop
+205B  EA                  nop
+205C  AD E1 7F            lda USB_ORA         ; dato
+205F  48                  pha
+2060  A9 08               lda #$08            ; RD# = 1
+2062  8D E0 7F            sta USB_ORB
+2065  68                  pla
+2066  60                  rts
+2067  48          putc:   pha
+2068  AD E0 7F    pc1:    lda USB_ORB
+206B  29 01               and #$01            ; TXE# = 1: el FIFO esta lleno, esperar
+206D  D0 F9               bne pc1
+206F  68                  pla
+2070  48                  pha
+2071  8D E1 7F            sta USB_ORA
+2074  A9 FF               lda #$FF
+2076  8D E3 7F            sta USB_DDRA        ; el puerto A maneja el bus de datos
+2079  A9 0C               lda #$0C            ; WR = 1 (RD# sigue en 1)
+207B  8D E0 7F            sta USB_ORB
+207E  A9 08               lda #$08            ; WR = 0: el FT245R toma el dato
+2080  8D E0 7F            sta USB_ORB
+2083  A9 00               lda #$00
+2085  8D E3 7F            sta USB_DDRA        ; suelta el bus
+2088  68                  pla
+2089  60                  rts
+208A  48 4F 4C 41 mensaje: .byte "HOLA UACM - 6502 por USB", 13, 10, 0

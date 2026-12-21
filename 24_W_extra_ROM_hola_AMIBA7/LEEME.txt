@@ -1,0 +1,18 @@
+Apéndice W (extra, ruta B) · ROM con el programa «hola» para el 6502 del FPGA
+=============================================================================
+
+Tarjeta:      AMIBA 7
+Video:        https://youtu.be/uxozqSi7g_M
+Manual:       manual de prácticas v9, Apéndice W (extra, ruta B)
+
+ARCHIVOS
+  (esta carpeta): LEEME_W.txt, rom65_contenido.vhd
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+USO
+  Copia rom65_contenido.vhd sobre W_65c02/rom65_contenido.vhd del paquete común (ahí viene el monitor)
+  y vuelve a sintetizar W_65c02. Ver LEEME_W.txt.
+
+PROBAR EN LA TARJETA
+  PuTTY: «HOLA UACM - 6502» y eco de lo que se escribe.
+

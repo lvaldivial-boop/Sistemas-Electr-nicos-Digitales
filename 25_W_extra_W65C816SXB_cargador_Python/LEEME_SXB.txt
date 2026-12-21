@@ -1,0 +1,56 @@
+APENDICE W, RUTA A: W65C816SXB SIN WDC TOOLS (Python + PuTTY)
+
+FORMA RECOMENDADA: TODO POR EL MICRO USB DE LA TARJETA (sin adaptador)
+  1. Conecta la SXB por micro USB (ese mismo cable la alimenta). En el Administrador de
+     dispositivos debe aparecer "USB Serial Port (COMx)". Si solo aparece "USB Serial
+     Converter": Propiedades > Opciones avanzadas > marca "Load VCP", desconecta y conecta.
+  2. py -m pip install pyserial        (una sola vez)
+  3. py sxb_carga.py --lista           (anota el COM de la SXB, p. ej. COM5)
+  4. py sxb_carga.py COM5 hola_usb.bin
+     Debe decir "Tarjeta encontrada...", "Cargados y verificados 165 bytes" y "Ejecutando desde $2000".
+     El programa se queda corriendo en la tarjeta; el script termina y libera el COM.
+  5. Abre PuTTY en ESE MISMO COM5 (Serial, 115200, Flow control: None; la velocidad no importa
+     en el FT245). Presiona una tecla: aparece "HOLA UACM - 6502 por USB" y luego el eco de lo
+     que escribas. Los LED de J3 (si los conectaste) cuentan las teclas.
+  6. Para cargar otro programa: cierra PuTTY, presiona RESET en la tarjeta y repite el paso 4.
+
+  hola_usb.s usa el FT245R de la tarjeta a traves de la VIA del sistema ($7FE0): puerto A = datos,
+  PB0 = TXE#, PB1 = RXF#, PB2 = WR, PB3 = RD# (WDCMON User Manual v2.0).
+
+------------------------------------------------------------------------------------------
+FORMA DEL MANUAL: SALIDA POR LA ACIA (J4) CON UN ADAPTADOR USB-SERIAL (hola_sxb.bin)
+
+Que se necesita
+  - Tarjeta W65C816SXB con su cable micro USB (alimenta la tarjeta y es el puerto para cargar).
+  - Adaptador USB-serial de 3.3 V para la ACIA (conector J4): TXD, RXD y GND.
+  - Opcional: 8 LED con resistencias de 330 ohm en PB0..PB7 del conector J3 (VIA de usuario).
+  - Python 3 en Windows y pyserial:   py -m pip install pyserial
+
+Archivos
+  sxb_carga.py    carga un .bin en la RAM de la SXB y lo ejecuta (habla con el monitor WDCMON de la tarjeta)
+  hola_sxb.bin    programa listo, ensamblado para $2000
+  hola_sxb.s, hola.s, sxb.inc, hola_sxb.lst   fuente y listado
+  asm65.py        ensamblador (para volver a generar el .bin si cambias el programa)
+
+Pasos
+  1. Conecta la SXB por micro USB. En el Administrador de dispositivos debe aparecer un
+     "USB Serial Port (COMx)". Si solo aparece "USB Serial Converter", abre sus
+     propiedades > Opciones avanzadas y marca "Load VCP"; desconecta y vuelve a conectar.
+  2. Conecta el adaptador a J4 (revisa el pinout de J4 en la hoja de datos de la SXB):
+       TXD del adaptador -> RXD de la tarjeta,  RXD del adaptador <- TXD de la tarjeta,  GND con GND.
+  3. Abre PuTTY en el COM del ADAPTADOR: Serial, 19200, 8 bits, sin paridad, 1 stop, Flow control: None.
+  4. En una ventana de comandos, en esta carpeta:
+       py sxb_carga.py --lista               (para ver que COM es cada cosa)
+       py sxb_carga.py COM5 hola_sxb.bin     (COM5 = el puerto del USB de la SXB)
+     Debe decir: "Tarjeta encontrada: CPU W65C816, SXB = si", "Cargados y verificados 130 bytes"
+     y "Ejecutando desde $2000".
+  5. En PuTTY aparece "HOLA UACM - 6502". Lo que escribas regresa como eco y los LED cuentan las teclas.
+
+Si algo falla
+  - "La SXB no responde": presiona RESET en la tarjeta y repite; prueba tambien con --sin-reset.
+  - No aparece nada en PuTTY: TXD y RXD cruzados al reves, otro COM, o el adaptador no es de 3.3 V.
+  - Para cargar sin ejecutar (y revisar): py sxb_carga.py COM5 hola_sxb.bin --sin-ejecutar
+  - Si cambias el programa: py asm65.py hola_sxb.s -o hola_sxb.bin --base 2000 --tam 130  (tam = numero de bytes; agrandalo si el programa crece)
+
+Nota: sxb_carga.py y hola_usb.s siguen el protocolo del monitor de WDC (WDCMON User Manual y el Uploader de
+Andrew Jacobs). sxb_carga.py se probo contra una simulacion del protocolo; ninguno de los dos se ha probado en la tarjeta.

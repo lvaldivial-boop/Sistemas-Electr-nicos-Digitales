@@ -1,0 +1,28 @@
+APÉNDICE W · COMPUTADORA 6502 EN LA AMIBA 7 (ruta B)
+
+1. Núcleo 6502: descarga cpu.v y ALU.v de github.com/Arlet/verilog-6502
+   (botón Code > Download ZIP, o abre cada archivo y usa "Download raw file")
+   y cópialos a C:\practicas_P_a_X\W_65c02\
+
+2. ROM con el programa hola: el paquete trae en W_65c02\rom65_contenido.vhd
+   el monitor del apéndice X. Para esta práctica:
+     - renombra el original a rom65_contenido_monitor.txt (con otra extensión,
+       para que Vivado no lo agregue), y
+     - copia este rom65_contenido.vhd (hola) en W_65c02\.
+   Para el apéndice X regresarás el del monitor.
+
+3. Vivado (consola Tcl):
+     cd C:/practicas_P_a_X/placas/amiba7
+     set practica W_65c02
+     set bitstream 1
+     source crear_proyecto.tcl
+
+4. INTegra: placas/amiba7/vivado_W_65c02/.../impl_1/top_amiba7.bit
+
+5. PuTTY: COM7 a 115200. Joystick arriba (reset): "HOLA UACM - 6502".
+   Escribe letras: eco y cuenta en los LED.
+   Joystick abajo: PASO A PASO; joystick arriba (reset) y luego a la izquierda
+   varias veces: AB=FFFC, AB=FFFD, AB=E000 R D=78.
+
+Esta práctica no tiene banco de pruebas para ModelSim: el programa ya se
+probó con el simulador emu6502.py (saludo, eco de "ab" y LED = 3).

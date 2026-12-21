@@ -1,0 +1,18 @@
+Apéndice W (extra, ruta A) · Tarjeta W65C816SXB sin WDC Tools
+=============================================================
+
+Tarjeta:      W65C816SXB de WDC
+Video:        https://youtu.be/uxozqSi7g_M
+Manual:       manual de prácticas v9, Apéndice W (extra, ruta A)
+
+ARCHIVOS
+  (esta carpeta): LEEME_SXB.txt, asm65.py, hola.s, hola_sxb.bin, hola_sxb.lst, hola_sxb.s, hola_usb.bin, hola_usb.lst, hola_usb.s, sxb.inc, sxb_carga.py
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+USO
+  Sigue LEEME_SXB.txt: py -m pip install pyserial y luego  py sxb_carga.py COMx hola_usb.bin --terminal
+  (todo por el micro USB de la tarjeta). Aún no probado en la tarjeta real.
+
+PROBAR EN LA TARJETA
+  «HOLA UACM - 6502 por USB» y eco.
+
