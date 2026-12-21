@@ -1,0 +1,27 @@
+Apéndice B · La sesión 12 como esquemático (.bdf) en Quartus
+============================================================
+
+Tarjeta:      Cyclone V GX Starter Kit
+Video:        https://youtu.be/5nzwzQ-9HxQ
+Manual:       manual de prácticas v9, Apéndice B
+
+ARCHIVOS
+  (esta carpeta): LEEME_paquete.txt, sim_esquematico.do, sram_ctrl.vhd, sram_uart.sdc, sram_uart_esq.vhd, sram_uart_esq_tb.vhd, sram_uart_logica.vhd, uart_rx.vhd, uart_tx.vhd
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige esta misma carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_esquematico.do
+  3. Resultado esperado: «sram_uart_esq_tb: TODO CORRECTO».
+
+SINTETIZAR Y PROGRAMAR (Quartus Prime Lite 18.1)
+  Sigue LEEME_paquete.txt para dibujar el esquemático. Para los pines no copies otro
+  proyecto: en Assignments > Import Assignments elige pines_sesion12.qsf (incluido aquí).
+  Los nombres de los pines del .bdf deben ser los mismos: CLOCK_50, KEY[0], LEDR, LEDG,
+  UART_RX, UART_TX y SRAM_*. Agrega sram_uart.sdc en Settings > Timing Analyzer.
+
+PROBAR EN LA TARJETA
+  Igual que la sesión 12: T da PASS y W/R escriben y leen BEEF.
+
+Más detalle en el LEEME_paquete / README_paquete de esta carpeta (notas originales del paquete).

@@ -1,0 +1,28 @@
+APENDICE B - Sesion 12 como esquematico (Quartus Prime Lite 18.1, Cyclone V GX Starter Kit)
+
+Archivos
+  sram_uart_logica.vhd   logica de comandos de la sesion 12 sin uart_rx, uart_tx ni sram_ctrl
+  uart_rx.vhd, uart_tx.vhd, sram_ctrl.vhd   los mismos modulos de la sesion 12
+  sram_uart.sdc          restriccion del reloj CLOCK_50
+  sram_uart_esq.vhd      el esquematico escrito como VHDL estructural (SOLO para ModelSim)
+  sram_uart_esq_tb.vhd   banco de pruebas de la sesion 12 apuntando al esquematico
+  sim_esquematico.do     do sim_esquematico.do -> "sram_uart_esq_tb: TODO CORRECTO"
+
+Quartus (la forma mas rapida)
+  1. Copia la carpeta de tu proyecto de la sesion 12 (asi conservas los pines) y abre el .qpf copiado.
+  2. Project > Add/Remove Files: quita sram_uart.vhd; agrega sram_uart_logica.vhd, uart_rx.vhd,
+     uart_tx.vhd y sram_ctrl.vhd (y sram_uart.sdc si no estaba). NO agregues sram_uart_esq.vhd.
+  3. Abre cada uno de los cuatro .vhd y File > Create/Update > Create Symbol Files for Current File.
+  4. File > New > Block Diagram/Schematic File; guardalo como sesion12_integrador_esq.bdf.
+  5. Doble clic en el area blanca > Project: inserta los cuatro simbolos.
+  6. Un cable corto en cada puerto que va a otro bloque y su nombre (tabla B.3), con el rango en los
+     buses: rx_data[7..0], tx_data[7..0], c_addr[17..0], c_wdata[15..0], c_rdata[15..0]. rst_n sale de
+     la logica y va a los tres modulos. El clk de uart_rx, uart_tx y sram_ctrl lleva un cable llamado
+     CLOCK_50; el clk de sram_uart_logica se deja libre (ahi se genera el pin del reloj).
+  7. Selecciona los simbolos > clic derecho > Generate Pins for Symbol Ports. Renombra:
+     clk -> CLOCK_50, rx -> UART_RX, tx -> UART_TX, sram_a -> SRAM_A, sram_d -> SRAM_D,
+     sram_ce_n -> SRAM_CE_N, sram_oe_n -> SRAM_OE_N, sram_we_n -> SRAM_WE_N,
+     sram_lb_n -> SRAM_LB_N, sram_ub_n -> SRAM_UB_N. Borra los pines que salgan sobre cables con nombre.
+  8. Project > Set as Top-Level Entity (con el .bdf abierto) y compila. Los pines del .qsf de la
+     sesion 12 sirven igual porque los nombres son los mismos.
+  9. Prueba con PuTTY a 115200: ?, T (PASS), W1F3A,BEEF y R1F3A, como en la sesion 12.

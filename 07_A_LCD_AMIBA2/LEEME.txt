@@ -1,0 +1,28 @@
+Apéndice A · Adaptación a la AMIBA 2: LCD de la sesión 11
+=========================================================
+
+Tarjeta:      AMIBA 2 (Spartan-6 XC6SLX9)
+Video:        https://youtu.be/Qve-a1Jt7Hk
+Manual:       manual de prácticas v9, Apéndice A
+
+ARCHIVOS
+  (esta carpeta): LEEME_paquete.txt, amiba2_lcd.ucf, lcd_ctrl.vhd, lcd_ctrl_tb.vhd, lcd_top_amiba2.vhd, sim_lcd.do
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige esta misma carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_lcd.do
+  3. Resultado esperado: el banco termina con OK.
+
+SINTETIZAR Y PROGRAMAR (ISE 14.7, Windows)
+  1. File > New Project en una carpeta nueva. Dispositivo: Spartan6, XC6SLX9 (o el de tu
+     tarjeta), paquete FTG256, velocidad impresa en el chip (-2 o -3). Lenguaje: VHDL.
+  2. Project > Add Source: todos los .vhd que no sean bancos de prueba (_tb) y amiba2_lcd.ucf.
+  3. Clic derecho en lcd_top_amiba2 > Set as Top Module; doble clic en Generate Programming File.
+  4. Graba lcd_top_amiba2.bit con INTegra (o con iMPACT).
+
+PROBAR EN LA TARJETA
+  «Hola Amiba 2» en el LCD del puerto P3.
+
+Más detalle en el LEEME_paquete / README_paquete de esta carpeta (notas originales del paquete).

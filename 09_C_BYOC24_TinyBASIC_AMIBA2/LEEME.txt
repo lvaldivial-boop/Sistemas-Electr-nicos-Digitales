@@ -1,0 +1,28 @@
+Apéndice C · Computadora BYOC-24 con Tiny BASIC
+===============================================
+
+Tarjeta:      AMIBA 2 (Spartan-6 XC6SLX9)
+Video:        https://youtu.be/83hUfwKZcNU
+Manual:       manual de prácticas v9, Apéndice C
+
+ARCHIVOS
+  sim/: byoc24_amiba2.vhd, byoc24_core.vhd, byoc24_tb.vhd, byoc_rom_pkg.vhd, ram_sdp.vhd, sim_byoc24.do, uart_rx.vhd, uart_tx.vhd
+  src/: amiba2.ucf, byoc24_amiba2.vhd, byoc24_core.vhd, byoc_rom_pkg.vhd, ram_sdp.vhd, uart_rx.vhd, uart_tx.vhd
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige la subcarpeta sim de esta carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_byoc24.do
+  3. Resultado esperado: el banco recibe el mensaje del intérprete por la UART.
+
+SINTETIZAR Y PROGRAMAR (ISE 14.7, Windows)
+  1. File > New Project en una carpeta nueva. Dispositivo: Spartan6, XC6SLX9 (o el de tu
+     tarjeta), paquete FTG256, velocidad impresa en el chip (-2 o -3). Lenguaje: VHDL.
+  2. Project > Add Source: todos los archivos de src/ (incluye src/amiba2.ucf).
+  3. Clic derecho en byoc24_amiba2 > Set as Top Module; doble clic en Generate Programming File.
+  4. Graba byoc24_amiba2.bit con INTegra (o con iMPACT).
+
+PROBAR EN LA TARJETA
+  PuTTY a 115200 8N1, S1 arriba y PB1: «Tiny BASIC Extended for BYOC-24 CPU Version 1.0»; print 2+3*4 da 14.
+

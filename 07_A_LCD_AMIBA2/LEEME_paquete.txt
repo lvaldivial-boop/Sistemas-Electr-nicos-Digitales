@@ -1,0 +1,16 @@
+SESIÓN 11 EN LA AMIBA 2 (Spartan-6 XC6SLX9, FTG256) — apéndice A
+
+Archivos
+  lcd_ctrl.vhd        controlador del LCD (el mismo de la sesión 11, sin cambios)
+  lcd_top_amiba2.vhd  entidad superior: "Hola Amiba 2" y "SW=" + S8..S1; PB1 reinicia
+  amiba2_lcd.ucf      pines y reloj (50 MHz en E7, LCD en el puerto P3)
+  lcd_ctrl_tb.vhd     banco de pruebas con modelo del LCD
+  sim_lcd.do          script de ModelSim:  cd <esta carpeta>  y  do sim_lcd.do
+
+ISE Design Suite
+  1. New Project: Spartan6, XC6SLX9, FTG256, grado de velocidad el del FPGA (-2 o -3), VHDL.
+  2. Add Source: lcd_ctrl.vhd, lcd_top_amiba2.vhd, amiba2_lcd.ucf.
+  3. Top Module: lcd_top_amiba2. Generate Programming File (.bit).
+  4. Con la tarjeta apagada, inserta el LCD en P3 con el pin 1 (VSS) a la izquierda.
+  5. Programa el .bit con INTegra o iMPACT por USB PROG: debe encender el LED DONE.
+  6. Ajusta el potenciómetro CONTRASTE junto a P3 hasta ver el texto.
