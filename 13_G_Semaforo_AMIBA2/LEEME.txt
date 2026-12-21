@@ -1,0 +1,30 @@
+Apéndice G · Semáforo con máquina de estados
+============================================
+
+Tarjeta:      AMIBA 2 (Spartan-6 XC6SLX9)
+Video:        https://youtu.be/Ch4cJcnABA4
+Manual:       manual de prácticas v9, Apéndice G
+
+ARCHIVOS
+  (esta carpeta): LEEME_paquete.txt
+  sim/: sim_semaforo.do, tb_semaforo.vhd
+  src/: amiba2_semaforo.ucf, amiba2_semaforo_top.vhd, contador.vhd, divisor_frec.vhd, my_components.vhd, project.vhd, sm2.vhd
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige la subcarpeta sim de esta carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_semaforo.do
+  3. Resultado esperado: «SEMAFORO OK».
+
+SINTETIZAR Y PROGRAMAR (ISE 14.7, Windows)
+  1. File > New Project en una carpeta nueva. Dispositivo: Spartan6, XC6SLX9 (o el de tu
+     tarjeta), paquete FTG256, velocidad impresa en el chip (-2 o -3). Lenguaje: VHDL.
+  2. Project > Add Source: todos los archivos de src/ (incluye src/amiba2_semaforo.ucf).
+  3. Clic derecho en amiba2_semaforo_top > Set as Top Module; doble clic en Generate Programming File.
+  4. Graba amiba2_semaforo_top.bit con INTegra (o con iMPACT).
+
+PROBAR EN LA TARJETA
+  S1 arriba y PB1: los LED RGB recorren la secuencia de 20 s.
+
+Más detalle en el LEEME_paquete / README_paquete de esta carpeta (notas originales del paquete).

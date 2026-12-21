@@ -1,0 +1,17 @@
+Apéndice G - Semáforo en la AMIBA 2 (Spartan-6 XC6SLX9 FTG256, ISE 14.7)
+
+src/  -> los 7 archivos del proyecto de ISE (6 .vhd y amiba2_semaforo.ucf)
+sim/  -> banco de pruebas y script de ModelSim (NO se agregan a ISE)
+
+Simulación (ModelSim):
+  cd <carpeta>/sim
+  do sim_semaforo.do
+  Debe terminar con "SEMAFORO OK" en el Transcript (unos 160 us simulados).
+
+ISE: Spartan6, XC6SLX9, FTG256, VHDL. Agregar todo src/, poner
+amiba2_semaforo_top como Top Module y Generate Programming File.
+Programar con iMPACT, subir S1 y presionar/soltar PB1.
+
+Nota: el ciclo dura 20 s (el contador llega a 20 y en ese momento se limpia).
+Si S1 se baja a la mitad de la secuencia, el contador queda en 0 y el semáforo
+se queda en el estado en que estaba; desde el reinicio con S1 abajo se queda en el estado1.
