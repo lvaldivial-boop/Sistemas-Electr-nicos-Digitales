@@ -1,0 +1,5 @@
+cd /mnt/fpga/FPGA
+unzip refresco_de10lite.zip
+cd refresco_de10lite
+quartus_sh --flow compile refresco_de10lite
+quartus_cpf -c -q 12.0MHz -g 3.3 -n p output_files/refresco_de10lite.sof refresco.svf

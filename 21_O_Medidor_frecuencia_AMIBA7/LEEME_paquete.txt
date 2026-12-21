@@ -1,0 +1,38 @@
+APÉNDICE O · MEDIDOR DE FRECUENCIA DEL RELOJ 555 CON LA AMIBA 7
+
+Carpetas
+  src/  medidor_top_amiba7.vhd, medidor_frecuencia.vhd, divisor_seq.vhd,
+        display_hex4.vhd y lcd_ctrl.vhd (el del apéndice F, con la copia de
+        las líneas al inicio de cada refresco)
+  sim/  medidor_tb.vhd (el del manual), tb_top.vhd (el medidor completo con
+        lectura acelerada), sim_medidor.do y sim_top.do
+  amiba7_medidor.xdc, crear_proyecto.tcl
+
+1. ModelSim (Windows)
+   File > Change Directory... a la carpeta sim, y en el Transcript:
+     do sim_medidor.do   -> "medidor_tb OK: 400.00 Hz 70.0 %, 481.00 Hz 66.6 % y SIN SENAL"
+     do sim_top.do       -> en la onda, l1/l2 (ASCII) pasan por
+                            "F= 481.00 Hz / D= 66.6% ASTABLE", "SIN SENAL / REVISA CLK / HLT"
+                            y "MODO MANUAL / PULSOS= 5"
+   Si se abre una ventana de código al terminar, es normal.
+
+2. Vivado 2020.1
+   Copia la carpeta a C:/medidor_amiba7 (ruta corta, sin espacios). En la consola Tcl:
+     cd C:/medidor_amiba7
+     source crear_proyecto.tcl
+   El script crea el proyecto y genera el .bit en
+   vivado_proj/medidor_amiba7.runs/impl_1/medidor_top_amiba7.bit
+
+3. INTegra: graba el .bit. Sin la protoboard conectada el LCD dice SIN SENAL.
+
+4. Conexión (con todo apagado)
+   CLK (U5 pin 8)  -- 10 kΩ --+-- P1 pin 4 (GPIO0)      SEL (U3 pin 3) -- 10 kΩ --+-- P1 pin 5 (GPIO1)
+                              33 kΩ                                                33 kΩ
+                              GND                                                  GND
+   Tierra de la protoboard al pin 3 del puerto P1. No alimentes la protoboard con
+   los 5 V del P1. Mide el punto medio: entre 2.0 V y 3.3 V con la señal en alto.
+   Nunca conectes CLK o SEL directo a la tarjeta.
+
+Sin el módulo de Ben Eater: cualquier 555 astable a 5 V sirve para AUTO (SEL queda en 0
+por la resistencia de 33 kΩ). También sirve un generador de funciones con onda
+cuadrada de 0 a 3.3 V, conectado directo a P1 pin 4.

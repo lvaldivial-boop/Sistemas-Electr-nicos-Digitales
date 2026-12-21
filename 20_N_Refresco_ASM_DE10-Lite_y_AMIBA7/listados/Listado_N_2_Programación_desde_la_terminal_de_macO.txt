@@ -1,0 +1,3 @@
+cd <carpeta compartida>/FPGA/refresco_de10lite
+ls refresco.svf
+openFPGALoader -b de10lite refresco.svf

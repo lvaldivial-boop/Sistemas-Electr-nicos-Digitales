@@ -1,0 +1,33 @@
+Apéndice O · Medidor de frecuencia del reloj 555
+================================================
+
+Tarjeta:      AMIBA 7 (Spartan-7 XC7S25)
+Video:        https://youtu.be/trwvj6gysvU
+Manual:       manual de prácticas v9, Apéndice O
+
+ARCHIVOS
+  (esta carpeta): LEEME_paquete.txt, amiba7_medidor.xdc, crear_proyecto.tcl
+  sim/: medidor_tb.vhd, sim_medidor.do, sim_top.do, tb_top.vhd
+  src/: display_hex4.vhd, divisor_seq.vhd, lcd_ctrl.vhd, medidor_frecuencia.vhd, medidor_top_amiba7.vhd
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige la subcarpeta sim de esta carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_medidor.do
+        do sim_top.do
+  3. Resultado esperado: «medidor_tb OK: 400.00 Hz 70.0 %, 481.00 Hz 66.6 % y SIN SENAL».
+
+SINTETIZAR Y PROGRAMAR (Vivado 2020.1, Windows)
+  1. Copia esta carpeta a una ruta corta y sin espacios, por ejemplo C:/practica.
+  2. En Vivado abre la consola Tcl (abajo) y escribe:
+        cd C:/practica
+        source crear_proyecto.tcl
+     El script crea el proyecto (dispositivo XC7S25 de la AMIBA 7, archivos y pines .xdc).
+  3. Si el script no lo hace solo, da Generate Bitstream.
+  4. Graba el .bit con INTegra (busca el .bit en vivado_proj/*.runs/impl_1/).
+
+PROBAR EN LA TARJETA
+  Con el 555 conectado por los divisores resistivos (ver LEEME_paquete.txt) el LCD muestra F= y D=.
+
+Más detalle en el LEEME_paquete / README_paquete de esta carpeta (notas originales del paquete).

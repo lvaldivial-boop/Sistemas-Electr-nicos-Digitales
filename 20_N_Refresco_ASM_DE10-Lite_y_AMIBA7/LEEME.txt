@@ -1,0 +1,31 @@
+Apéndice N · Máquina dispensadora de refresco (carta ASM)
+=========================================================
+
+Tarjeta:      DE10-Lite (MAX 10) y AMIBA 7
+Video:        https://youtu.be/bEfiDvGcvDk
+Manual:       manual de prácticas v9, Apéndice N
+
+ARCHIVOS
+  listados/: Listado_N_1_Compilación_y_conversión_en_Ubuntu.txt, Listado_N_2_Programación_desde_la_terminal_de_macO.txt, Listado_N_6_Generación_del_bitstream_en_Ubuntu.txt, Listado_N_7_Programación_desde_la_Terminal_de_macO.txt, amiba7_refresco.xdc, amiba7_refresco_top.v, controlador.v, crear_proyecto.tcl, lcd16x2.v, modulos.v, refresco_de10lite.v
+  refresco_amiba7/: amiba7_refresco.xdc, crear_proyecto.tcl
+  refresco_amiba7/sim/: sim_refresco.do
+  refresco_amiba7/src/: amiba7_refresco_top.v, controlador.v, lcd16x2.v, modulos.v, tb_controlador.v
+  refresco_de10lite/: controlador.v, modulos.v, refresco_de10lite.qpf, refresco_de10lite.qsf, refresco_de10lite.sdc, refresco_de10lite.v, tb_controlador.v
+  refresco_de10lite/sim/: sim_refresco.do
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige la subcarpeta refresco_de10lite/sim o refresco_amiba7/sim de esta carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_refresco.do
+  3. Resultado esperado: el banco recorre las monedas de prueba y termina con OK.
+
+SINTETIZAR Y PROGRAMAR
+  DE10-Lite (Quartus): abre refresco_de10lite/refresco_de10lite.qpf, compila y programa el .sof
+  con el Programmer (o con openFPGALoader en macOS, ver listados/).
+  AMIBA 7 (Vivado): en refresco_amiba7/ sigue LEEME.txt (source crear_proyecto.tcl) y graba
+  el .bit con INTegra.
+
+PROBAR EN LA TARJETA
+  Un switch de moneda arriba y el botón de insertar: el LCD o los displays muestran el crédito y el cambio.
+

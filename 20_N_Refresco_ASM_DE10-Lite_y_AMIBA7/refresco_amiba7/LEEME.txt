@@ -1,0 +1,10 @@
+Apéndice N - Máquina dispensadora de refresco en la AMIBA 7 con LCD (Vivado)
+
+Vivado en Windows, consola Tcl:
+  cd C:/refresco_amiba7          (ruta corta, sin espacios)
+  source crear_proyecto.tcl      (crea el proyecto en vivado_proj)
+  luego Generate Bitstream y grabar amiba7_refresco_top.bit con INTegra.
+
+Simulación (ModelSim):  cd <carpeta>/sim   y luego   do sim_refresco.do
+Uso: un solo switch SW1..SW4 (5, 10, 25, 50 c) en 1 y joystick a PB2 (K14) para insertar.
+Joystick a PB1 (K13) = reset. LCD en P5.

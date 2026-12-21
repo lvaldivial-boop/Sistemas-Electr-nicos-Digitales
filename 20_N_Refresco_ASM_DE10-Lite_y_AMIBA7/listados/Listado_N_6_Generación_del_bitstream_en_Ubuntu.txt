@@ -1,0 +1,5 @@
+cd /mnt/fpga/FPGA && unzip refresco_lcd_amiba7.zip
+mkdir -p ~/fpga && cp -r refresco_lcd_amiba7 ~/fpga/ && cd ~/fpga/refresco_lcd_amiba7
+source /opt/Xilinx/Vivado/2024.1/settings64.sh
+vivado -mode batch -source crear_proyecto.tcl -tclargs bitstream
+cp vivado_proj/refresco_amiba7.runs/impl_1/amiba7_refresco_top.bit /mnt/fpga/FPGA/

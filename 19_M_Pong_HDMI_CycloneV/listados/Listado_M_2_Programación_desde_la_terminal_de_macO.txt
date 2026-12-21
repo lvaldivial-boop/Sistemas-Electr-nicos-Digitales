@@ -1,0 +1,2 @@
+cd <carpeta compartida>/FPGA/c5g_pong     # o: cd + arrastrar la carpeta desde Finder
+openFPGALoader -c usb-blaster pong.svf

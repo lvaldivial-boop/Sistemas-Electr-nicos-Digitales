@@ -1,0 +1,12 @@
+Apéndice M - Segunda prueba de GPU: juego Pong por HDMI (Cyclone V GX Starter Kit)
+
+pong.v         nivel superior pong y módulo pong_game (lógica y dibujo)
+video_comun.v  video_timing y adv7513_init, iguales a los del Apéndice L
+pong.qsf       dispositivo, archivos y pines (los del Apéndice L más KEY[3:0])
+pong.sdc, pong.qpf
+sim/           banco de prueba y script de ModelSim (no se agregan a Quartus)
+
+Simulación (ModelSim):  cd <carpeta>/sim   y luego   do sim_pong.do   (rápida)
+Quartus en Windows: abrir pong.qpf, Start Compilation y Programmer con pong.sof.
+
+Controles: KEY3/KEY2 jugador 1 (cian), KEY1/KEY0 jugador 2 (magenta), CPU_RESET_n reinicia.
