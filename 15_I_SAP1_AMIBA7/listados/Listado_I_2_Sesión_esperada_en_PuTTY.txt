@@ -1,0 +1,31 @@
+> 9 05
+OK
+> A 03
+OK
+> B 02
+OK
+> C 01
+OK
+> L
+0: 09  LDA 9
+1: 1A  ADD A
+2: 1B  ADD B
+3: 2C  SUB C
+4: E0  OUT
+5: F0  HLT
+6: FF  HLT
+7: FF  HLT
+8: FF  HLT
+9: 05  LDA 5
+A: 03  LDA 3
+B: 02  LDA 2
+C: 01  LDA 1
+D: FF  HLT
+E: FF  HLT
+F: FF  HLT
+> G
+RUN rapido
+>
+OUT = 09h (009)
+> HLT - programa terminado
+>

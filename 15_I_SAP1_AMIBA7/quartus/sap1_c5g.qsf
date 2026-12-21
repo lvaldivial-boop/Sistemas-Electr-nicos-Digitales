@@ -1,0 +1,191 @@
+# ============================================================================
+# SAP-1 (Malvino & Brown, cap. 10) - Terasic Cyclone V GX Starter Kit (C5G)
+# Top: sap1_c5g_top.bdf (esquematico) -> sap1_core.bdf (esquematico)
+# Pines tomados del C5G User Manual (Terasic, 2014)
+# ============================================================================
+set_global_assignment -name FAMILY "Cyclone V"
+set_global_assignment -name DEVICE 5CGXFC5C6F27C7
+set_global_assignment -name TOP_LEVEL_ENTITY sap1_c5g_top
+set_global_assignment -name SDC_FILE sap1_c5g.sdc
+set_global_assignment -name RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP "AS INPUT TRI-STATED"
+
+set_global_assignment -name BDF_FILE sap1_c5g_top.bdf
+set_global_assignment -name BDF_FILE sap1_core.bdf
+
+set_global_assignment -name VHDL_FILE ../src/sap1_util_pkg.vhd
+set_global_assignment -name VHDL_FILE ../src/program_counter.vhd
+set_global_assignment -name VHDL_FILE ../src/mar.vhd
+set_global_assignment -name VHDL_FILE ../src/ram16x8.vhd
+set_global_assignment -name VHDL_FILE ../src/instruction_register.vhd
+set_global_assignment -name VHDL_FILE ../src/controller_sequencer.vhd
+set_global_assignment -name VHDL_FILE ../src/register8.vhd
+set_global_assignment -name VHDL_FILE ../src/adder_subtractor.vhd
+set_global_assignment -name VHDL_FILE ../src/w_bus_mux.vhd
+set_global_assignment -name VHDL_FILE ../src/halt_gate.vhd
+set_global_assignment -name VHDL_FILE ../src/debounce.vhd
+set_global_assignment -name VHDL_FILE ../src/buttons5.vhd
+set_global_assignment -name VHDL_FILE ../src/clock_gen.vhd
+set_global_assignment -name VHDL_FILE ../src/hex4_direct.vhd
+set_global_assignment -name VHDL_FILE ../src/status_leds.vhd
+set_global_assignment -name VHDL_FILE ../src/uart_rx.vhd
+set_global_assignment -name VHDL_FILE ../src/uart_tx.vhd
+set_global_assignment -name VHDL_FILE ../src/fifo8.vhd
+set_global_assignment -name VHDL_FILE ../src/serial_monitor.vhd
+set_global_assignment -name VHDL_FILE ../src/lcd_hd44780_4bit.vhd
+set_global_assignment -name VHDL_FILE ../src/panel_ctrl.vhd
+
+# Reloj 50 MHz (CLOCK_50_B5B)
+set_location_assignment PIN_R20 -to clock_50
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to clock_50
+
+# Switches de dato: sw[7..0] = SW7..SW0  (SW7 = MSB)
+set_location_assignment PIN_AC9 -to sw[0]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to sw[0]
+set_location_assignment PIN_AE10 -to sw[1]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to sw[1]
+set_location_assignment PIN_AD13 -to sw[2]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to sw[2]
+set_location_assignment PIN_AC8 -to sw[3]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to sw[3]
+set_location_assignment PIN_W11 -to sw[4]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to sw[4]
+set_location_assignment PIN_AB10 -to sw[5]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to sw[5]
+set_location_assignment PIN_V10 -to sw[6]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to sw[6]
+set_location_assignment PIN_AC10 -to sw[7]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to sw[7]
+
+# Botones (activos en bajo): pb[0]=CPU_RESET_n -> CLR, pb[1]=KEY0 paso/sig.dir,
+# pb[2]=KEY1 AUTO/PASO, pb[3]=KEY2 escribir, pb[4]=KEY3 RUN/PROG
+set_location_assignment PIN_AB24 -to pb[0]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to pb[0]
+set_location_assignment PIN_P11 -to pb[1]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to pb[1]
+set_location_assignment PIN_P12 -to pb[2]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to pb[2]
+set_location_assignment PIN_Y15 -to pb[3]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to pb[3]
+set_location_assignment PIN_Y16 -to pb[4]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to pb[4]
+
+# LEDs rojos = registro de salida (LEDR7..LEDR0)
+set_location_assignment PIN_F7 -to ledr[0]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledr[0]
+set_location_assignment PIN_F6 -to ledr[1]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledr[1]
+set_location_assignment PIN_G6 -to ledr[2]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledr[2]
+set_location_assignment PIN_G7 -to ledr[3]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledr[3]
+set_location_assignment PIN_J8 -to ledr[4]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledr[4]
+set_location_assignment PIN_J7 -to ledr[5]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledr[5]
+set_location_assignment PIN_K10 -to ledr[6]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledr[6]
+set_location_assignment PIN_K8 -to ledr[7]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledr[7]
+
+# LEDs verdes: LEDG5..0 = T6..T1, LEDG6 = reloj, LEDG7 = HLT
+set_location_assignment PIN_L7 -to ledg[0]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledg[0]
+set_location_assignment PIN_K6 -to ledg[1]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledg[1]
+set_location_assignment PIN_D8 -to ledg[2]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledg[2]
+set_location_assignment PIN_E9 -to ledg[3]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledg[3]
+set_location_assignment PIN_A5 -to ledg[4]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledg[4]
+set_location_assignment PIN_B6 -to ledg[5]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledg[5]
+set_location_assignment PIN_H8 -to ledg[6]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledg[6]
+set_location_assignment PIN_H9 -to ledg[7]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to ledg[7]
+
+# Displays (activos en bajo). HEX2 y HEX3 requieren los DIP S1/S2 en ON
+set_location_assignment PIN_V19 -to hex0[0]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to hex0[0]
+set_location_assignment PIN_V18 -to hex0[1]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to hex0[1]
+set_location_assignment PIN_V17 -to hex0[2]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to hex0[2]
+set_location_assignment PIN_W18 -to hex0[3]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to hex0[3]
+set_location_assignment PIN_Y20 -to hex0[4]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to hex0[4]
+set_location_assignment PIN_Y19 -to hex0[5]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to hex0[5]
+set_location_assignment PIN_Y18 -to hex0[6]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to hex0[6]
+set_location_assignment PIN_AA18 -to hex1[0]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to hex1[0]
+set_location_assignment PIN_AD26 -to hex1[1]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to hex1[1]
+set_location_assignment PIN_AB19 -to hex1[2]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to hex1[2]
+set_location_assignment PIN_AE26 -to hex1[3]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to hex1[3]
+set_location_assignment PIN_AE25 -to hex1[4]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to hex1[4]
+set_location_assignment PIN_AC19 -to hex1[5]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to hex1[5]
+set_location_assignment PIN_AF24 -to hex1[6]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to hex1[6]
+set_location_assignment PIN_AD7 -to hex2[0]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex2[0]
+set_location_assignment PIN_AD6 -to hex2[1]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex2[1]
+set_location_assignment PIN_U20 -to hex2[2]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex2[2]
+set_location_assignment PIN_V22 -to hex2[3]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex2[3]
+set_location_assignment PIN_V20 -to hex2[4]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex2[4]
+set_location_assignment PIN_W21 -to hex2[5]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex2[5]
+set_location_assignment PIN_W20 -to hex2[6]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex2[6]
+set_location_assignment PIN_Y24 -to hex3[0]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex3[0]
+set_location_assignment PIN_Y23 -to hex3[1]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex3[1]
+set_location_assignment PIN_AA23 -to hex3[2]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex3[2]
+set_location_assignment PIN_AA22 -to hex3[3]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex3[3]
+set_location_assignment PIN_AC24 -to hex3[4]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex3[4]
+set_location_assignment PIN_AC23 -to hex3[5]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex3[5]
+set_location_assignment PIN_AC22 -to hex3[6]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to hex3[6]
+
+# UART USB (FT232R) 115200 8N1
+set_location_assignment PIN_M9 -to rxd
+set_instance_assignment -name IO_STANDARD "2.5 V" -to rxd
+set_location_assignment PIN_L9 -to txd
+set_instance_assignment -name IO_STANDARD "2.5 V" -to txd
+
+# LCD Keypad Shield (16x2, modo 4 bits) en el conector Arduino Uno.
+# El shield trae RW a GND y su potenciometro de contraste. D10 (luz de fondo) no se usa.
+# Arduino D8 = GPIO11
+set_location_assignment PIN_U22 -to lcd_rs
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to lcd_rs
+# Arduino D9 = GPIO12
+set_location_assignment PIN_P8 -to lcd_e
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to lcd_e
+# Arduino D4 = GPIO7  (LCD D4)
+set_location_assignment PIN_P20 -to lcd_d[0]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to lcd_d[0]
+# Arduino D5 = GPIO8  (LCD D5)
+set_location_assignment PIN_T22 -to lcd_d[1]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to lcd_d[1]
+# Arduino D6 = GPIO9  (LCD D6)
+set_location_assignment PIN_T19 -to lcd_d[2]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to lcd_d[2]
+# Arduino D7 = GPIO10 (LCD D7)
+set_location_assignment PIN_U19 -to lcd_d[3]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to lcd_d[3]

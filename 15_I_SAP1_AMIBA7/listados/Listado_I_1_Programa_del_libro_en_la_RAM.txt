@@ -1,0 +1,11 @@
+Dir  Contenido  Instrucción     Comentario
+0H   09H        LDA 9H          A = 16
+1H   1AH        ADD AH          A = 16 + 20 = 36
+2H   1BH        ADD BH          A = 36 + 24 = 60
+3H   2CH        SUB CH          A = 60 - 4 = 56
+4H   E0H        OUT             salida = 38H
+5H   F0H        HLT             fin
+9H   10H        dato            16
+AH   14H        dato            20
+BH   18H        dato            24
+CH   04H        dato            4

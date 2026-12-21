@@ -1,0 +1,38 @@
+Apéndice I · Computadora SAP-1 de Malvino
+=========================================
+
+Tarjeta:      AMIBA 7 (Spartan-7 XC7S25) (también trae proyecto de Quartus para la Cyclone V)
+Video:        https://youtu.be/1Qp4JFgzshM
+Manual:       manual de prácticas v9, Apéndice I
+
+ARCHIVOS
+  (esta carpeta): README_paquete.md, create_project.tcl
+  constraints/: amiba7_sap1.xdc
+  listados/: Listado_I_1_Programa_del_libro_en_la_RAM.txt, Listado_I_2_Sesión_esperada_en_PuTTY.txt
+  quartus/: gen_bdf.py, sap1_c5g.qpf, sap1_c5g.qsf, sap1_c5g.sdc, sap1_c5g_top.bdf, sap1_core.bdf
+  quartus/ttl/: gen_bdf.py, gen_ttl.py, sap1_ttl_c5g.qpf, sap1_ttl_c5g.qsf, sap1_ttl_c5g.sdc, sap1_ttl_c5g_top.bdf, sap1_ttl_core.bdf
+  sim/: sim_core.do, sim_serial.do, tb_sap1_core.vhd, tb_top_serial.vhd
+  src/: adder_subtractor.vhd, buttons5.vhd, clock_gen.vhd, controller_sequencer.vhd, debounce.vhd, display7seg.vhd, fifo8.vhd, halt_gate.vhd, hex4_direct.vhd, instruction_register.vhd, lcd_hd44780.vhd, lcd_hd44780_4bit.vhd, mar.vhd, panel_ctrl.vhd, program_counter.vhd, ram16x8.vhd, register8.vhd, sap1_amiba7_top.vhd, sap1_core.vhd, sap1_util_pkg.vhd, serial_monitor.vhd, status_leds.vhd, uart_rx.vhd, uart_tx.vhd, w_bus_mux.vhd
+  src/ttl/: switch_panel.vhd, tie.vhd, ttl_7400.vhd, ttl_7404.vhd, ttl_7408.vhd, ttl_7410.vhd, ttl_74189.vhd, ttl_7420.vhd, ttl_7486.vhd, ttl_74ls107.vhd, ttl_74ls126.vhd, ttl_74ls157.vhd, ttl_74ls173.vhd, ttl_74ls83.vhd, ttl_clock_gen.vhd, ttl_sync.vhd
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige la subcarpeta sim de esta carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_core.do
+        do sim_serial.do
+  3. Resultado esperado: cada banco termina con su mensaje OK.
+
+SINTETIZAR Y PROGRAMAR (Vivado 2020.1, Windows)
+  1. Copia esta carpeta a una ruta corta y sin espacios, por ejemplo C:/practica.
+  2. En Vivado abre la consola Tcl (abajo) y escribe:
+        cd C:/practica
+        source create_project.tcl
+     El script crea el proyecto (dispositivo XC7S25 de la AMIBA 7, archivos y pines .xdc).
+  3. Si el script no lo hace solo, da Generate Bitstream.
+  4. Graba el .bit con INTegra (busca el .bit en vivado_proj/*.runs/impl_1/).
+
+PROBAR EN LA TARJETA
+  PuTTY a la velocidad indicada en README_paquete.md; lo que se escribe y la respuesta esperada están en listados/.
+
+Más detalle en el LEEME_paquete / README_paquete de esta carpeta (notas originales del paquete).
