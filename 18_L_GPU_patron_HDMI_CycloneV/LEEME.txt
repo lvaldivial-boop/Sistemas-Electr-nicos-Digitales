@@ -1,0 +1,30 @@
+Apéndice L · GPU paso 1: patrón de video por HDMI
+=================================================
+
+Tarjeta:      Cyclone V GX Starter Kit
+Video:        https://youtu.be/XxFoHo6iddw
+Manual:       manual de prácticas v9, Apéndice L
+
+ARCHIVOS
+  (esta carpeta): LEEME_paquete.txt, gpu_paso1.qpf, gpu_paso1.qsf, gpu_paso1.sdc, gpu_paso1.v
+  listados/: Listado_L_1_Compilación_y_conversión_a_svf_en_Ubun.txt, Listado_L_2_Programación_desde_la_terminal_de_macO.txt, adv7513_init.v, gpu_paso1.v, pixel_pattern.v, video_timing.v
+  sim/: sim_gpu.do, tb_gpu_paso1.v
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige la subcarpeta sim de esta carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_gpu.do
+  3. Resultado esperado: «tb_gpu_paso1 OK».
+
+SINTETIZAR Y PROGRAMAR (Quartus Prime Lite 18.1, Windows)
+  1. File > Open Project... y elige gpu_paso1.qpf. El dispositivo, la entidad superior, los
+     archivos y los pines ya vienen en el .qsf; no hay que asignar nada a mano.
+  2. Processing > Start Compilation (2 a 5 minutos).
+  3. Tools > Programmer: Hardware Setup = USB-Blaster, Mode = JTAG, Add File =
+     output_files/gpu_paso1.sof, marca Program/Configure y Start.
+
+PROBAR EN LA TARJETA
+  Monitor HDMI con el patrón de la práctica.
+
+Más detalle en el LEEME_paquete / README_paquete de esta carpeta (notas originales del paquete).

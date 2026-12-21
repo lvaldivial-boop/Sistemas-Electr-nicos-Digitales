@@ -1,0 +1,15 @@
+Apéndice L - Primera prueba de GPU: patrón de video por HDMI (Cyclone V GX Starter Kit)
+
+gpu_paso1.v    los cuatro módulos (gpu_paso1, video_timing, pixel_pattern, adv7513_init)
+gpu_paso1.qsf  dispositivo 5CGXFC5C6F27C7 y pines (tabla L.5)
+gpu_paso1.sdc  reloj de 50 MHz
+gpu_paso1.qpf  proyecto de Quartus
+sim/           banco de prueba y script de ModelSim (no se agregan a Quartus)
+
+Simulación (ModelSim):  cd <carpeta>/sim   y luego   do sim_gpu.do
+Debe terminar con "tb_gpu_paso1 OK ...".
+
+Compilar (Ubuntu):  quartus_sh --flow compile gpu_paso1
+                    quartus_cpf -c -q 12.0MHz -g 3.3 -n p gpu_paso1.sof gpu_paso1.svf
+Programar (macOS):  openFPGALoader -c usb-blaster gpu_paso1.svf
+También sirve el Programmer de Quartus en Windows con el .sof.

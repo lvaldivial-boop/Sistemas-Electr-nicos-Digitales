@@ -1,0 +1,8 @@
+cd <carpeta compartida>/FPGA/c5g_gpu_paso1
+openFPGALoader --scan-usb                 # 0x09fb:0x6001 usb-blaster Altera
+openFPGALoader -c usb-blaster gpu_paso1.svf
+
+# Salida esperada:
+# Writing SVF gpu_paso1.svf: [=====] 100.00%
+# Done
+# end of SVF file

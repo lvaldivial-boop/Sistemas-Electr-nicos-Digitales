@@ -1,0 +1,8 @@
+# Una sola vez: agregar Quartus al PATH
+echo 'export PATH=$PATH:$HOME/intelFPGA_lite/22.1std/quartus/bin' >> ~/.bashrc
+source ~/.bashrc
+
+cd /mnt/fpga/FPGA/c5g_gpu_paso1
+quartus_sh --flow compile gpu_paso1
+ls *.sof                      # gpu_paso1.sof
+quartus_cpf -c -q 12.0MHz -g 3.3 -n p gpu_paso1.sof gpu_paso1.svf
