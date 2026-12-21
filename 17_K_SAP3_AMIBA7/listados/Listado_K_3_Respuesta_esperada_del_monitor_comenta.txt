@@ -1,0 +1,19 @@
+0800: 31 00 E0  LXI  SP,E000
+0803: 21 00 00  LXI  H,0000     HL = 0 (producto)
+0806: 11 C8 00  LXI  D,00C8     DE = 200
+0809: 06 96     MVI  B,96       B = 150 (contador)
+080B: 19        DAD  D          HL = HL + DE
+080C: 05        DCR  B
+080D: C2 0B 08  JNZ  080B
+0810: CD 20 08  CALL 0820
+0813: 76        HLT
+0820: 7C        MOV  A,H
+0821: D3 03     OUT  03
+0823: 7D        MOV  A,L
+0824: D3 03     OUT  03
+0826: C9        RET
+0827> G
+RUN rapido
+OUT 3 = 75h (117)
+OUT 3 = 30h (048)
+HLT en 0813

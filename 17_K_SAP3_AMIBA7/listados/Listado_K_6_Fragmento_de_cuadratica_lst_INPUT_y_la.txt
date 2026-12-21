@@ -1,0 +1,12 @@
+                         ; 30 INPUT "A = "; A
+0803  21 60 0D  N30:           LXI H,0D60         texto "A = "
+0806  CD 4A 0C                 CALL 0C4A          R_PUTS: lo escribe
+0809  CD 53 0C                 CALL 0C53          R_INPUT: lee el número
+080C  22 48 0D                 SHLD 0D48          variable A
+        …
+0C53  21 00 00  R_INPUT:       LXI H,0000         HL = número
+0C56  06 00                    MVI B,00           signo
+0C58  0E 00                    MVI C,00           cifras
+0C5A  DB 02     R_IN1:         IN 02              tecla de PuTTY
+0C5C  B7                       ORA A
+0C5D  CA 5A 0C                 JZ 0C5A            00H: todavía no hay tecla

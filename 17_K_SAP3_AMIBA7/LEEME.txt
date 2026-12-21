@@ -1,0 +1,38 @@
+Apéndice K · Computadora SAP-3 de Malvino
+=========================================
+
+Tarjeta:      AMIBA 7 (Spartan-7 XC7S25)
+Video:        https://youtu.be/c4O5cK-BDb0
+Manual:       manual de prácticas v9, Apéndice K
+
+ARCHIVOS
+  (esta carpeta): README_paquete.md, create_project.tcl
+  constraints/: amiba7_sap3.xdc
+  listados/: Listado_K_1_Ejemplo_12_1_precargado_en_0800H.txt, Listado_K_2_Lo_que_se_escribe_en_PuTTY_200_150_.txt, Listado_K_3_Respuesta_esperada_del_monitor_comenta.txt, Listado_K_4_Mensaje_SAP_3_AMIBA7_en_PuTTY.txt, Listado_K_6_Fragmento_de_cuadratica_lst_INPUT_y_la.txt, Listado_K_7_Resultado_obtenido_en_la_AMIBA_7.txt, Listado_K_8_Fragmento_de_primos_lst_IF_D_D_N_THEN_.txt, cuadratica.bas
+  sim/: sim_cpu.do, sim_sistema.do, tb_sap3.vhd, tb_sap3_cpu.vhd
+  src/: buttons5.vhd, clock_gen.vhd, debounce.vhd, display7seg.vhd, fifo8.vhd, lcd_hd44780.vhd, sap1_util_pkg.vhd, sap3_amiba7_top.vhd, sap3_cpu.vhd, sap3_memory.vhd, sap3_monitor.vhd, sap3_panel.vhd, sap3_pkg.vhd, uart_rx.vhd, uart_tx.vhd
+  tools/: README_bas2sap3.md, README_py2sap3.md, bas2sap3.py, prueba_py2sap3.py, py2sap3.py, sap3ref.py, vhdl_mirror.py
+  tools/ejemplos_basic/: contador.asm, contador.bas, contador.lst, cuadratica.asm, cuadratica.bas, cuadratica.lst, fibonacci.asm, fibonacci.bas, fibonacci.lst, fsm2basic.py, memoria.asm, memoria.bas, memoria.lst, primos.asm, primos.bas, primos.lst, semaforo_sm2.bas, subrutina.asm, subrutina.bas, subrutina.lst, tabla.asm, tabla.bas, tabla.lst
+  tools/ejemplos_python/: collatz.asm, collatz.lst, collatz.py, fibonacci.asm, fibonacci.lst, fibonacci.py, interruptores.asm, interruptores.lst, interruptores.py, mcd.asm, mcd.lst, mcd.py, memoria.asm, memoria.lst, memoria.py, primos.asm, primos.lst, primos.py, tabla.asm, tabla.lst, tabla.py
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige la subcarpeta sim de esta carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_cpu.do
+        do sim_sistema.do
+  3. Resultado esperado: cada banco termina con su mensaje OK.
+
+SINTETIZAR Y PROGRAMAR (Vivado 2020.1, Windows)
+  1. Copia esta carpeta a una ruta corta y sin espacios, por ejemplo C:/practica.
+  2. En Vivado abre la consola Tcl (abajo) y escribe:
+        cd C:/practica
+        source create_project.tcl
+     El script crea el proyecto (dispositivo XC7S25 de la AMIBA 7, archivos y pines .xdc).
+  3. Si el script no lo hace solo, da Generate Bitstream.
+  4. Graba el .bit con INTegra (busca el .bit en vivado_proj/*.runs/impl_1/).
+
+PROBAR EN LA TARJETA
+  PuTTY a la velocidad indicada en README_paquete.md; lo que se escribe y la respuesta esperada están en listados/.
+
+Más detalle en el LEEME_paquete / README_paquete de esta carpeta (notas originales del paquete).

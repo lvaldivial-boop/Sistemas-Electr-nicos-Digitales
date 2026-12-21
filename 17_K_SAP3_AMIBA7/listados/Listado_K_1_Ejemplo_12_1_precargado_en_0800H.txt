@@ -1,0 +1,21 @@
+Dir   Bytes      Instrucción    Comentario
+0800: 31 00 E0   LXI  SP,E000   pila debajo de E000H
+0803: 3E 00      MVI  A,00
+0805: 06 02      MVI  B,02      byte alto de 700
+0807: 0E BC      MVI  C,BC      byte bajo de 700
+0809: 16 03      MVI  D,03      byte alto de 900
+080B: 1E 84      MVI  E,84      byte bajo de 900
+080D: 81         ADD  C
+080E: 83         ADD  E         A = 40H, CY = 1
+080F: 6F         MOV  L,A
+0810: 3E 00      MVI  A,00
+0812: 88         ADC  B
+0813: 8A         ADC  D         A = 02 + 03 + 1 = 06H
+0814: 67         MOV  H,A       HL = 0640H = 1600
+0815: CD 20 08   CALL 0820
+0818: 76         HLT
+0820: 7C         MOV  A,H
+0821: D3 03      OUT  03        OUT 3 = 06h
+0823: 7D         MOV  A,L
+0824: D3 03      OUT  03        OUT 3 = 40h
+0826: C9         RET

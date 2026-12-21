@@ -1,0 +1,159 @@
+                         ; programa principal
+0800  31 00 E0                 LXI SP,E000
+                         ; 2: x = sw()
+0803  DB 01                    IN 01
+0805  6F                       MOV L,A
+0806  26 00                    MVI H,00
+0808  22 EF 08                 SHLD 08EF
+                         ; 3: unos = 0
+080B  21 00 00                 LXI H,0000
+080E  22 ED 08                 SHLD 08ED
+                         ; 4: for i in range(8):
+0811  21 00 00                 LXI H,0000
+0814  22 EB 08                 SHLD 08EB
+0817  21 08 00                 LXI H,0008
+081A  22 E9 08                 SHLD 08E9
+081D  2A EB 08  L1:            LHLD 08EB
+0820  EB                       XCHG
+0821  2A E9 08                 LHLD 08E9
+0824  EB                       XCHG
+0825  7D                       MOV A,L
+0826  93                       SUB E
+0827  6F                       MOV L,A
+0828  7C                       MOV A,H
+0829  9A                       SBB D
+082A  67                       MOV H,A
+082B  D2 60 08                 JNC 0860
+                         ; 5: if x & (1 << 0):
+082E  2A EF 08                 LHLD 08EF
+0831  E5                       PUSH H
+0832  21 01 00                 LXI H,0001
+0835  EB                       XCHG
+0836  E1                       POP H
+0837  7D                       MOV A,L
+0838  A3                       ANA E
+0839  6F                       MOV L,A
+083A  7C                       MOV A,H
+083B  A2                       ANA D
+083C  67                       MOV H,A
+083D  7C                       MOV A,H
+083E  B5                       ORA L
+083F  CA 49 08                 JZ 0849
+                         ; 6: unos += 1
+0842  2A ED 08                 LHLD 08ED
+0845  23                       INX H
+0846  22 ED 08                 SHLD 08ED
+                         ; 7: x = x >> 1
+0849  2A EF 08  L4:            LHLD 08EF
+084C  B7                       ORA A
+084D  7C                       MOV A,H
+084E  1F                       RAR
+084F  67                       MOV H,A
+0850  7D                       MOV A,L
+0851  1F                       RAR
+0852  6F                       MOV L,A
+0853  22 EF 08                 SHLD 08EF
+0856  2A EB 08  L2:            LHLD 08EB
+0859  23                       INX H
+085A  22 EB 08                 SHLD 08EB
+085D  C3 1D 08                 JMP 081D
+                         ; 8: print("Interruptores en 1:", unos)
+0860  21 F1 08  L3:            LXI H,08F1
+0863  CD DF 08                 CALL 08DF
+0866  3E 20                    MVI A,20
+0868  D3 04                    OUT 04
+086A  2A ED 08                 LHLD 08ED
+086D  CD B7 08                 CALL 08B7
+0870  3E 0D                    MVI A,0D
+0872  D3 04                    OUT 04
+0874  3E 0A                    MVI A,0A
+0876  D3 04                    OUT 04
+                         ; 9: out(~sw())
+0878  DB 01                    IN 01
+087A  6F                       MOV L,A
+087B  26 00                    MVI H,00
+087D  7D                       MOV A,L
+087E  2F                       CMA
+087F  6F                       MOV L,A
+0880  7C                       MOV A,H
+0881  2F                       CMA
+0882  67                       MOV H,A
+0883  7D                       MOV A,L
+0884  D3 03                    OUT 03
+0886  76                       HLT
+                         ; R_DIV: HL = HL // DE,  DE = HL % DE
+0887  42        R_DIV:         MOV B,D
+0888  4B                       MOV C,E
+0889  EB                       XCHG
+088A  21 00 00                 LXI H,0000
+088D  3E 10                    MVI A,10
+088F  F5        R_DV1:         PUSH PSW
+0890  EB                       XCHG
+0891  29                       DAD H
+0892  EB                       XCHG
+0893  7D                       MOV A,L
+0894  17                       RAL
+0895  6F                       MOV L,A
+0896  7C                       MOV A,H
+0897  17                       RAL
+0898  67                       MOV H,A
+0899  DA A9 08                 JC 08A9
+089C  7D                       MOV A,L
+089D  91                       SUB C
+089E  6F                       MOV L,A
+089F  7C                       MOV A,H
+08A0  98                       SBB B
+08A1  67                       MOV H,A
+08A2  D2 AF 08                 JNC 08AF
+08A5  09                       DAD B
+08A6  C3 B0 08                 JMP 08B0
+08A9  7D        R_DV3:         MOV A,L
+08AA  91                       SUB C
+08AB  6F                       MOV L,A
+08AC  7C                       MOV A,H
+08AD  98                       SBB B
+08AE  67                       MOV H,A
+08AF  13        R_DV4:         INX D
+08B0  F1        R_DV5:         POP PSW
+08B1  3D                       DCR A
+08B2  C2 8F 08                 JNZ 088F
+08B5  EB                       XCHG
+08B6  C9                       RET
+                         ; R_PUTD: escribe HL en decimal por el puerto 4
+08B7  AF        R_PUTD:        XRA A
+08B8  32 E8 08                 STA 08E8
+08BB  11 0A 00  R_PD1:         LXI D,000A
+08BE  CD 87 08                 CALL 0887
+08C1  D5                       PUSH D
+08C2  3A E8 08                 LDA 08E8
+08C5  3C                       INR A
+08C6  32 E8 08                 STA 08E8
+08C9  7C                       MOV A,H
+08CA  B5                       ORA L
+08CB  C2 BB 08                 JNZ 08BB
+08CE  D1        R_PD2:         POP D
+08CF  7B                       MOV A,E
+08D0  C6 30                    ADI 30
+08D2  D3 04                    OUT 04
+08D4  3A E8 08                 LDA 08E8
+08D7  3D                       DCR A
+08D8  32 E8 08                 STA 08E8
+08DB  C2 CE 08                 JNZ 08CE
+08DE  C9                       RET
+                         ; R_PUTS: escribe el texto de HL (termina en 00) por el puerto 4
+08DF  7E        R_PUTS:        MOV A,M
+08E0  B7                       ORA A
+08E1  C8                       RZ
+08E2  D3 04                    OUT 04
+08E4  23                       INX H
+08E5  C3 DF 08                 JMP 08DF
+08E8  00                       R_CNT:         datos
+                         ; variables
+08E9  00 00                    V___fin1:      datos
+08EB  00 00                    V_i:           datos
+08ED  00 00                    V_unos:        datos
+08EF  00 00                    V_x:           datos
+                         ; textos
+08F1  49 6E 74 65 72 72 75     S6:            datos
+08F8  70 74 6F 72 65 73 20                    datos
+08FF  65 6E 20 31 3A 00                       datos

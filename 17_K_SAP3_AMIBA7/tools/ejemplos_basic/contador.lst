@@ -1,0 +1,201 @@
+                         ; programa en BASIC
+0800  31 00 E0                 LXI SP,E000
+                         ; 10 REM CUENTA ATRAS EN LOS LEDS Y MENSAJE AL FINAL
+                         ; 20 FOR I = 10 TO 0 STEP -1
+0803  21 0A 00  N10: N20:      LXI H,000A
+0806  22 27 09                 SHLD 0927
+0809  21 00 00                 LXI H,0000
+080C  22 29 09                 SHLD 0929
+                         ; 30   OUT 3, I
+080F  2A 27 09  L1: N30:       LHLD 0927
+0812  7D                       MOV A,L
+0813  D3 03                    OUT 03
+                         ; 40   PRINT I; " ";
+0815  2A 27 09  N40:           LHLD 0927
+0818  CD 0F 09                 CALL 090F
+081B  3E 20                    MVI A,20
+081D  D3 04                    OUT 04
+                         ; 50 NEXT I
+081F  2A 29 09  N50:           LHLD 0929
+0822  EB                       XCHG
+0823  2A 27 09                 LHLD 0927
+0826  EB                       XCHG
+0827  7C                       MOV A,H
+0828  EE 80                    XRI 80
+082A  67                       MOV H,A
+082B  7A                       MOV A,D
+082C  EE 80                    XRI 80
+082E  57                       MOV D,A
+082F  7D                       MOV A,L
+0830  93                       SUB E
+0831  6F                       MOV L,A
+0832  7C                       MOV A,H
+0833  9A                       SBB D
+0834  67                       MOV H,A
+0835  D2 5C 08                 JNC 085C
+0838  2A 27 09                 LHLD 0927
+083B  EB                       XCHG
+083C  2A 29 09                 LHLD 0929
+083F  EB                       XCHG
+0840  7D                       MOV A,L
+0841  93                       SUB E
+0842  6F                       MOV L,A
+0843  7C                       MOV A,H
+0844  9A                       SBB D
+0845  67                       MOV H,A
+0846  11 01 00                 LXI D,0001
+0849  7D                       MOV A,L
+084A  93                       SUB E
+084B  6F                       MOV L,A
+084C  7C                       MOV A,H
+084D  9A                       SBB D
+084E  67                       MOV H,A
+084F  DA 5C 08                 JC 085C
+0852  2A 27 09                 LHLD 0927
+0855  2B                       DCX H
+0856  22 27 09                 SHLD 0927
+0859  C3 0F 08                 JMP 080F
+                         ; 60 PRINT
+085C  3E 0D     L2: N60:       MVI A,0D
+085E  D3 04                    OUT 04
+0860  3E 0A                    MVI A,0A
+0862  D3 04                    OUT 04
+                         ; 70 PRINT "DESPEGUE"
+0864  21 2B 09  N70:           LXI H,092B
+0867  CD 06 09                 CALL 0906
+086A  3E 0D                    MVI A,0D
+086C  D3 04                    OUT 04
+086E  3E 0A                    MVI A,0A
+0870  D3 04                    OUT 04
+                         ; 80 IF INP(1) = 255 THEN PRINT "TODOS LOS INTERRUPTORES EN 1" ELSE PRINT "INTERRUPTORES: "; INP(1)
+0872  DB 01     N80:           IN 01
+0874  6F                       MOV L,A
+0875  26 00                    MVI H,00
+0877  11 FF 00                 LXI D,00FF
+087A  7D                       MOV A,L
+087B  93                       SUB E
+087C  6F                       MOV L,A
+087D  7C                       MOV A,H
+087E  9A                       SBB D
+087F  67                       MOV H,A
+0880  7C                       MOV A,H
+0881  B5                       ORA L
+0882  C2 96 08                 JNZ 0896
+0885  21 34 09                 LXI H,0934
+0888  CD 06 09                 CALL 0906
+088B  3E 0D                    MVI A,0D
+088D  D3 04                    OUT 04
+088F  3E 0A                    MVI A,0A
+0891  D3 04                    OUT 04
+0893  C3 AC 08                 JMP 08AC
+0896  21 51 09  L4:            LXI H,0951
+0899  CD 06 09                 CALL 0906
+089C  DB 01                    IN 01
+089E  6F                       MOV L,A
+089F  26 00                    MVI H,00
+08A1  CD 0F 09                 CALL 090F
+08A4  3E 0D                    MVI A,0D
+08A6  D3 04                    OUT 04
+08A8  3E 0A                    MVI A,0A
+08AA  D3 04                    OUT 04
+                         ; 90 END
+08AC  76        L5: N90:       HLT
+08AD  76                       HLT
+                         ; R_DIV: HL = HL // DE,  DE = HL % DE
+08AE  42        R_DIV:         MOV B,D
+08AF  4B                       MOV C,E
+08B0  EB                       XCHG
+08B1  21 00 00                 LXI H,0000
+08B4  3E 10                    MVI A,10
+08B6  F5        R_DV1:         PUSH PSW
+08B7  EB                       XCHG
+08B8  29                       DAD H
+08B9  EB                       XCHG
+08BA  7D                       MOV A,L
+08BB  17                       RAL
+08BC  6F                       MOV L,A
+08BD  7C                       MOV A,H
+08BE  17                       RAL
+08BF  67                       MOV H,A
+08C0  DA D0 08                 JC 08D0
+08C3  7D                       MOV A,L
+08C4  91                       SUB C
+08C5  6F                       MOV L,A
+08C6  7C                       MOV A,H
+08C7  98                       SBB B
+08C8  67                       MOV H,A
+08C9  D2 D6 08                 JNC 08D6
+08CC  09                       DAD B
+08CD  C3 D7 08                 JMP 08D7
+08D0  7D        R_DV3:         MOV A,L
+08D1  91                       SUB C
+08D2  6F                       MOV L,A
+08D3  7C                       MOV A,H
+08D4  98                       SBB B
+08D5  67                       MOV H,A
+08D6  13        R_DV4:         INX D
+08D7  F1        R_DV5:         POP PSW
+08D8  3D                       DCR A
+08D9  C2 B6 08                 JNZ 08B6
+08DC  EB                       XCHG
+08DD  C9                       RET
+                         ; R_PUTD: escribe HL en decimal por el puerto 4
+08DE  AF        R_PUTD:        XRA A
+08DF  32 26 09                 STA 0926
+08E2  11 0A 00  R_PD1:         LXI D,000A
+08E5  CD AE 08                 CALL 08AE
+08E8  D5                       PUSH D
+08E9  3A 26 09                 LDA 0926
+08EC  3C                       INR A
+08ED  32 26 09                 STA 0926
+08F0  7C                       MOV A,H
+08F1  B5                       ORA L
+08F2  C2 E2 08                 JNZ 08E2
+08F5  D1        R_PD2:         POP D
+08F6  7B                       MOV A,E
+08F7  C6 30                    ADI 30
+08F9  D3 04                    OUT 04
+08FB  3A 26 09                 LDA 0926
+08FE  3D                       DCR A
+08FF  32 26 09                 STA 0926
+0902  C2 F5 08                 JNZ 08F5
+0905  C9                       RET
+                         ; R_PUTS: escribe el texto de HL (termina en 00) por el puerto 4
+0906  7E        R_PUTS:        MOV A,M
+0907  B7                       ORA A
+0908  C8                       RZ
+0909  D3 04                    OUT 04
+090B  23                       INX H
+090C  C3 06 09                 JMP 0906
+                         ; R_PUTSD: escribe HL con signo en decimal
+090F  7C        R_PUTSD:       MOV A,H
+0910  B7                       ORA A
+0911  F2 DE 08                 JP 08DE
+0914  3E 2D                    MVI A,2D
+0916  D3 04                    OUT 04
+0918  CD 1E 09                 CALL 091E
+091B  C3 DE 08                 JMP 08DE
+                         ; R_NEG: HL = -HL (complemento a 2)
+091E  7D        R_NEG:         MOV A,L
+091F  2F                       CMA
+0920  6F                       MOV L,A
+0921  7C                       MOV A,H
+0922  2F                       CMA
+0923  67                       MOV H,A
+0924  23                       INX H
+0925  C9                       RET
+0926  00                       R_CNT:         datos
+                         ; variables
+0927  00 00                    V_I:           datos
+0929  00 00                    V___fin1:      datos
+                         ; textos
+092B  44 45 53 50 45 47 55     S3:            datos
+0932  45 00                                   datos
+0934  54 4F 44 4F 53 20 4C     S6:            datos
+093B  4F 53 20 49 4E 54 45                    datos
+0942  52 52 55 50 54 4F 52                    datos
+0949  45 53 20 45 4E 20 31                    datos
+0950  00                                      datos
+0951  49 4E 54 45 52 52 55     S7:            datos
+0958  50 54 4F 52 45 53 3A                    datos
+095F  20 00                                   datos

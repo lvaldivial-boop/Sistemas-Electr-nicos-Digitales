@@ -1,0 +1,10 @@
+0D79> G
+RUN rapido
+0D79> A = 2
+B = -4
+C = -6
+ECUACION: 2X^2 + (-4)X + (-6) = 0
+DISCRIMINANTE = 64
+X = 3
+X = -1
+HLT en 0A28

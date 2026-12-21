@@ -1,0 +1,133 @@
+                         ; programa en BASIC
+0800  31 00 E0                 LXI SP,E000
+                         ; 10 REM SERIE DE FIBONACCI MENOR QUE 10000
+                         ; 20 A = 0 : B = 1
+0803  21 00 00  N10: N20:      LXI H,0000
+0806  22 CA 08                 SHLD 08CA
+0809  21 01 00                 LXI H,0001
+080C  22 CC 08                 SHLD 08CC
+                         ; 30 IF A >= 10000 THEN 80
+080F  2A CA 08  N30:           LHLD 08CA
+0812  11 10 27                 LXI D,2710
+0815  7C                       MOV A,H
+0816  EE 80                    XRI 80
+0818  67                       MOV H,A
+0819  7A                       MOV A,D
+081A  EE 80                    XRI 80
+081C  57                       MOV D,A
+081D  7D                       MOV A,L
+081E  93                       SUB E
+081F  6F                       MOV L,A
+0820  7C                       MOV A,H
+0821  9A                       SBB D
+0822  67                       MOV H,A
+0823  DA 29 08                 JC 0829
+0826  C3 52 08                 JMP 0852
+                         ; 40 PRINT A
+0829  2A CA 08  L1: N40:       LHLD 08CA
+082C  CD B2 08                 CALL 08B2
+082F  3E 0D                    MVI A,0D
+0831  D3 04                    OUT 04
+0833  3E 0A                    MVI A,0A
+0835  D3 04                    OUT 04
+                         ; 50 C = A + B : A = B : B = C
+0837  2A CA 08  N50:           LHLD 08CA
+083A  EB                       XCHG
+083B  2A CC 08                 LHLD 08CC
+083E  EB                       XCHG
+083F  19                       DAD D
+0840  22 CE 08                 SHLD 08CE
+0843  2A CC 08                 LHLD 08CC
+0846  22 CA 08                 SHLD 08CA
+0849  2A CE 08                 LHLD 08CE
+084C  22 CC 08                 SHLD 08CC
+                         ; 60 GOTO 30
+084F  C3 0F 08  N60:           JMP 080F
+                         ; 80 OUT 3, A
+0852  2A CA 08  N80:           LHLD 08CA
+0855  7D                       MOV A,L
+0856  D3 03                    OUT 03
+                         ; 90 END
+0858  76        N90:           HLT
+0859  76                       HLT
+                         ; R_DIV: HL = HL // DE,  DE = HL % DE
+085A  42        R_DIV:         MOV B,D
+085B  4B                       MOV C,E
+085C  EB                       XCHG
+085D  21 00 00                 LXI H,0000
+0860  3E 10                    MVI A,10
+0862  F5        R_DV1:         PUSH PSW
+0863  EB                       XCHG
+0864  29                       DAD H
+0865  EB                       XCHG
+0866  7D                       MOV A,L
+0867  17                       RAL
+0868  6F                       MOV L,A
+0869  7C                       MOV A,H
+086A  17                       RAL
+086B  67                       MOV H,A
+086C  DA 7C 08                 JC 087C
+086F  7D                       MOV A,L
+0870  91                       SUB C
+0871  6F                       MOV L,A
+0872  7C                       MOV A,H
+0873  98                       SBB B
+0874  67                       MOV H,A
+0875  D2 82 08                 JNC 0882
+0878  09                       DAD B
+0879  C3 83 08                 JMP 0883
+087C  7D        R_DV3:         MOV A,L
+087D  91                       SUB C
+087E  6F                       MOV L,A
+087F  7C                       MOV A,H
+0880  98                       SBB B
+0881  67                       MOV H,A
+0882  13        R_DV4:         INX D
+0883  F1        R_DV5:         POP PSW
+0884  3D                       DCR A
+0885  C2 62 08                 JNZ 0862
+0888  EB                       XCHG
+0889  C9                       RET
+                         ; R_PUTD: escribe HL en decimal por el puerto 4
+088A  AF        R_PUTD:        XRA A
+088B  32 C9 08                 STA 08C9
+088E  11 0A 00  R_PD1:         LXI D,000A
+0891  CD 5A 08                 CALL 085A
+0894  D5                       PUSH D
+0895  3A C9 08                 LDA 08C9
+0898  3C                       INR A
+0899  32 C9 08                 STA 08C9
+089C  7C                       MOV A,H
+089D  B5                       ORA L
+089E  C2 8E 08                 JNZ 088E
+08A1  D1        R_PD2:         POP D
+08A2  7B                       MOV A,E
+08A3  C6 30                    ADI 30
+08A5  D3 04                    OUT 04
+08A7  3A C9 08                 LDA 08C9
+08AA  3D                       DCR A
+08AB  32 C9 08                 STA 08C9
+08AE  C2 A1 08                 JNZ 08A1
+08B1  C9                       RET
+                         ; R_PUTSD: escribe HL con signo en decimal
+08B2  7C        R_PUTSD:       MOV A,H
+08B3  B7                       ORA A
+08B4  F2 8A 08                 JP 088A
+08B7  3E 2D                    MVI A,2D
+08B9  D3 04                    OUT 04
+08BB  CD C1 08                 CALL 08C1
+08BE  C3 8A 08                 JMP 088A
+                         ; R_NEG: HL = -HL (complemento a 2)
+08C1  7D        R_NEG:         MOV A,L
+08C2  2F                       CMA
+08C3  6F                       MOV L,A
+08C4  7C                       MOV A,H
+08C5  2F                       CMA
+08C6  67                       MOV H,A
+08C7  23                       INX H
+08C8  C9                       RET
+08C9  00                       R_CNT:         datos
+                         ; variables
+08CA  00 00                    V_A:           datos
+08CC  00 00                    V_B:           datos
+08CE  00 00                    V_C:           datos
