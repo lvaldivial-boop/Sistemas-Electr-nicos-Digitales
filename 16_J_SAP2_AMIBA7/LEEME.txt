@@ -1,0 +1,36 @@
+Apéndice J · Computadora SAP-2 de Malvino
+=========================================
+
+Tarjeta:      AMIBA 7 (Spartan-7 XC7S25)
+Video:        https://youtu.be/Cx5fhcPcjVA
+Manual:       manual de prácticas v9, Apéndice J
+
+ARCHIVOS
+  (esta carpeta): README_paquete.md, create_project.tcl
+  constraints/: amiba7_sap2.xdc
+  listados/: Listado_J_1_Multiplicación_12_8_96_60H_precargada_.txt, Listado_J_2_Lo_que_se_escribe_en_PuTTY_20_6_.txt, Listado_J_3_Respuesta_esperada_del_monitor_los_com.txt, Listado_J_4_HOLA_en_PuTTY.txt
+  sim/: sim_cpu.do, sim_sistema.do, tb_sap2.vhd, tb_sap2_cpu.vhd
+  src/: buttons5.vhd, clock_gen.vhd, debounce.vhd, display7seg.vhd, fifo8.vhd, lcd_hd44780.vhd, sap1_util_pkg.vhd, sap2_amiba7_top.vhd, sap2_cpu.vhd, sap2_memory.vhd, sap2_monitor.vhd, sap2_panel.vhd, sap2_pkg.vhd, uart_rx.vhd, uart_tx.vhd
+  tools/: sap2ref.py
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige la subcarpeta sim de esta carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_cpu.do
+        do sim_sistema.do
+  3. Resultado esperado: cada banco termina con su mensaje OK.
+
+SINTETIZAR Y PROGRAMAR (Vivado 2020.1, Windows)
+  1. Copia esta carpeta a una ruta corta y sin espacios, por ejemplo C:/practica.
+  2. En Vivado abre la consola Tcl (abajo) y escribe:
+        cd C:/practica
+        source create_project.tcl
+     El script crea el proyecto (dispositivo XC7S25 de la AMIBA 7, archivos y pines .xdc).
+  3. Si el script no lo hace solo, da Generate Bitstream.
+  4. Graba el .bit con INTegra (busca el .bit en vivado_proj/*.runs/impl_1/).
+
+PROBAR EN LA TARJETA
+  PuTTY a la velocidad indicada en README_paquete.md; lo que se escribe y la respuesta esperada están en listados/.
+
+Más detalle en el LEEME_paquete / README_paquete de esta carpeta (notas originales del paquete).

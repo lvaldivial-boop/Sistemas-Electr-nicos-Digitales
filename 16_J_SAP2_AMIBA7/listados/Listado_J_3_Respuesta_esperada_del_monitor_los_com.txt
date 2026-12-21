@@ -1,0 +1,19 @@
+0800: 3E 14     MVI  A,14       A = 20 (dividendo)
+0802: 06 06     MVI  B,06       B = 6 (divisor)
+0804: 0E 00     MVI  C,00       C = 0 (cociente)
+0806: 90        SUB  B          A = A - 6
+0807: FA 0E 08  JM   080E       negativo: termina
+080A: 0C        INR  C          una resta más
+080B: C3 06 08  JMP  0806
+080E: 80        ADD  B          A = residuo
+080F: 47        MOV  B,A        B = residuo
+0810: 79        MOV  A,C
+0811: D3 03     OUT  03         cociente
+0813: 78        MOV  A,B
+0814: D3 03     OUT  03         residuo
+0816: 76        HLT
+0817> G
+RUN rapido
+OUT 3 = 03h (003)
+OUT 3 = 02h (002)
+HLT en 0816

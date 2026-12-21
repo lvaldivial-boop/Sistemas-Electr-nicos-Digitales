@@ -1,0 +1,12 @@
+0800 MVI A,48      ; H
+CALL 0820
+MVI A,4F           ; O
+CALL 0820
+MVI A,4C           ; L
+CALL 0820
+MVI A,41           ; A
+CALL 0820
+HLT
+0820 OUT 04
+RET
+G

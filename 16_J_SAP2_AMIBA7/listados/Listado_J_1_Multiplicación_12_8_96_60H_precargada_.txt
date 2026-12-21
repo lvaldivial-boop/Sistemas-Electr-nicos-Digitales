@@ -1,0 +1,9 @@
+Dir   Bytes      Instrucción   Comentario
+0800: 3E 00      MVI  A,00     A = 0 (producto)
+0802: 06 0C      MVI  B,0C     B = 12 (multiplicando)
+0804: 0E 08      MVI  C,08     C = 8 (multiplicador, contador)
+0806: 80         ADD  B        A = A + B
+0807: 0D         DCR  C        C = C - 1; Z = 1 al llegar a 0
+0808: C2 06 08   JNZ  0806     repite mientras C <> 0
+080B: D3 03      OUT  03       LEDs = 60H
+080D: 76         HLT
