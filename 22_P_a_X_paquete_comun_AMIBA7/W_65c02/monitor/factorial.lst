@@ -1,0 +1,68 @@
+0300  A9 00       inicio: lda #0
+0302  85 10               sta N
+0304  BA          lazo:   tsx
+0305  86 17               stx MINS
+0307  A5 10               lda N
+0309  20 12 FF            jsr PRDEC
+030C  A2 82               ldx #<t_fact
+030E  A0 03               ldy #>t_fact
+0310  20 0F FF            jsr PUTS
+0313  A5 10               lda N
+0315  20 37 03            jsr fact
+0318  A6 12               ldx RES
+031A  A4 13               ldy RES+1
+031C  20 15 FF            jsr PRDEC16
+031F  A2 87               ldx #<t_pila
+0321  A0 03               ldy #>t_pila
+0323  20 0F FF            jsr PUTS
+0326  A5 17               lda MINS
+0328  20 09 FF            jsr PRBYTE
+032B  20 0C FF            jsr CRLF
+032E  E6 10               inc N
+0330  A5 10               lda N
+0332  C9 09               cmp #9
+0334  D0 CE               bne lazo
+0336  60                  rts
+0337  BA          fact:   tsx                 ; registra la pila mas profunda
+0338  E4 17               cpx MINS
+033A  B0 02               bcs f0
+033C  86 17               stx MINS
+033E  C9 02       f0:     cmp #2
+0340  B0 09               bcs f1
+0342  A9 01               lda #1              ; 0! = 1! = 1
+0344  85 12               sta RES
+0346  A9 00               lda #0
+0348  85 13               sta RES+1
+034A  60                  rts
+034B  48          f1:     pha                 ; guarda n en la pila
+034C  38                  sec
+034D  E9 01               sbc #1
+034F  20 37 03            jsr fact            ; RES = (n-1)!
+0352  68                  pla                 ; recupera n
+0353  20 57 03            jsr mul16           ; RES = RES x n
+0356  60                  rts
+0357  85 16       mul16:  sta MUL
+0359  A5 12               lda RES
+035B  85 14               sta MC
+035D  A5 13               lda RES+1
+035F  85 15               sta MC+1
+0361  A9 00               lda #0
+0363  85 12               sta RES
+0365  85 13               sta RES+1
+0367  A2 08               ldx #8
+0369  46 16       mm1:    lsr MUL
+036B  90 0D               bcc mm2
+036D  18                  clc
+036E  A5 12               lda RES
+0370  65 14               adc MC
+0372  85 12               sta RES
+0374  A5 13               lda RES+1
+0376  65 15               adc MC+1
+0378  85 13               sta RES+1
+037A  06 14       mm2:    asl MC
+037C  26 15               rol MC+1
+037E  CA                  dex
+037F  D0 E8               bne mm1
+0381  60                  rts
+0382  21 20 3D 20 t_fact: .byte "! = ", 0
+0387  20 20 20 20 t_pila: .byte "      S minimo = $", 0

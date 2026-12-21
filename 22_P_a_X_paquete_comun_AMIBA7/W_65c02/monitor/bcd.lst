@@ -1,0 +1,34 @@
+0300  A2 44       bcd:    ldx #<msg
+0302  A0 03               ldy #>msg
+0304  20 0F FF            jsr PUTS
+0307  A9 00               lda #$00
+0309  85 10               sta CUENTA
+030B  A5 10       lazo:   lda CUENTA
+030D  8D C0 7F            sta VIA_ORB
+0310  20 09 FF            jsr PRBYTE          ; en BCD, el hexadecimal se lee como decimal
+0313  A9 0D               lda #13             ; regresa al principio de la linea
+0315  20 00 FF            jsr PUTC
+0318  A9 08               lda #8              ; retardo: 8 x 327 680 ciclos = 0.26 s a 10 MHz
+031A  85 11               sta VECES
+031C  A0 00       r0:     ldy #0
+031E  A2 00       r1:     ldx #0
+0320  CA          r2:     dex
+0321  D0 FD               bne r2
+0323  88                  dey
+0324  D0 F8               bne r1
+0326  C6 11               dec VECES
+0328  D0 F2               bne r0
+032A  20 06 FF            jsr TECLA
+032D  B0 0C               bcs fin
+032F  F8                  sed                 ; suma en decimal
+0330  18                  clc
+0331  A5 10               lda CUENTA
+0333  69 01               adc #$01            ; 09 + 1 = 10 ; 99 + 1 = 00 con C = 1
+0335  85 10               sta CUENTA
+0337  D8                  cld
+0338  4C 0B 03            jmp lazo
+033B  20 0C FF    fin:    jsr CRLF
+033E  A9 00               lda #0
+0340  8D C0 7F            sta VIA_ORB
+0343  60                  rts
+0344  43 6F 6E 74 msg:    .byte "Contador BCD 00-99. Una tecla regresa.", 13, 10, 0

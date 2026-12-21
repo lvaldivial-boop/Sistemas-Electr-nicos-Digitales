@@ -1,0 +1,57 @@
+2000  78          inicio: sei
+2001  D8                  cld
+2002  A2 FF               ldx #$FF
+2004  9A                  txs
+2005  8D 81 7F            sta ACIA_STATUS     ; reinicio programado de la ACIA
+2008  A9 0B               lda #$0B            ; sin paridad, sin eco, sin IRQ, DTR activo
+200A  8D 82 7F            sta ACIA_CMD
+200D  A9 1F               lda #$1F            ; 8 bits, 1 de parada, reloj interno, 19200 baudios
+200F  8D 83 7F            sta ACIA_CTRL
+2012  A9 FF               lda #$FF
+2014  8D C2 7F            sta VIA_DDRB        ; puerto B: salidas (LED)
+2017  A9 00               lda #$00
+2019  8D C3 7F            sta VIA_DDRA        ; puerto A: entradas (switches)
+201C  8D 00 02            sta CUENTA
+201F  8D C0 7F            sta VIA_ORB
+2022  A2 00               ldx #0
+2024  BD 6F 20    saludo: lda mensaje,x
+2027  F0 06               beq eco
+2029  20 57 20            jsr putc
+202C  E8                  inx
+202D  D0 F5               bne saludo
+202F  20 4C 20    eco:    jsr getc            ; espera una tecla
+2032  20 57 20            jsr putc            ; la devuelve (eco)
+2035  A8                  tay
+2036  EE 00 02            inc CUENTA          ; cuenta las teclas en los LED
+2039  AD 00 02            lda CUENTA
+203C  8D C0 7F            sta VIA_ORB
+203F  98                  tya
+2040  C9 0D               cmp #13             ; con Enter agrega un salto de linea
+2042  D0 EB               bne eco
+2044  A9 0A               lda #10
+2046  20 57 20            jsr putc
+2049  4C 2F 20            jmp eco
+204C  AD 81 7F    getc:   lda ACIA_STATUS
+204F  29 08               and #$08
+2051  F0 F9               beq getc
+2053  AD 80 7F            lda ACIA_DATA
+2056  60                  rts
+2057  48          putc:   pha
+2058  8D 80 7F            sta ACIA_DATA
+205B  8A                  txa
+205C  48                  pha
+205D  98                  tya
+205E  48                  pha
+205F  A2 04               ldx #RETARDO
+2061  A0 00       ret1:   ldy #0
+2063  88          ret2:   dey
+2064  D0 FD               bne ret2
+2066  CA                  dex
+2067  D0 F8               bne ret1
+2069  68                  pla
+206A  A8                  tay
+206B  68                  pla
+206C  AA                  tax
+206D  68                  pla
+206E  60                  rts
+206F  48 4F 4C 41 mensaje: .byte "HOLA UACM - 6502", 13, 10, 0

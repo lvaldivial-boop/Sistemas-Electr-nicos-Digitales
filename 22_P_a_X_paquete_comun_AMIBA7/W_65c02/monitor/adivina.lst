@@ -1,0 +1,81 @@
+0300  A2 9E               ldx #<t_ini
+0302  A0 03               ldy #>t_ini
+0304  20 0F FF            jsr PUTS
+0307  E6 10       esp:    inc SEMILLA         ; el tiempo que tarda la persona es el azar
+0309  D0 02               bne es2
+030B  E6 11               inc SEMILLA+1
+030D  20 06 FF    es2:    jsr TECLA
+0310  90 F5               bcc esp
+0312  A5 10               lda SEMILLA         ; SECRETO = SEMILLA mod 100 + 1
+0314  C9 64       md1:    cmp #100
+0316  90 05               bcc md2
+0318  E9 64               sbc #100
+031A  4C 14 03            jmp md1
+031D  18          md2:    clc
+031E  69 01               adc #1
+0320  85 12               sta SECRETO
+0322  A9 00               lda #0
+0324  85 14               sta INTENTOS
+0326  A2 DE               ldx #<t_listo
+0328  A0 03               ldy #>t_listo
+032A  20 0F FF            jsr PUTS
+032D  E6 14       turno:  inc INTENTOS
+032F  A5 14               lda INTENTOS
+0331  8D C0 7F            sta VIA_ORB         ; intentos en los LED
+0334  A2 F4               ldx #<t_num
+0336  A0 03               ldy #>t_num
+0338  20 0F FF            jsr PUTS
+033B  20 6C 03            jsr leenum
+033E  C5 12               cmp SECRETO
+0340  F0 16               beq gana
+0342  90 0A               bcc menor
+0344  A2 00               ldx #<t_chico       ; NUM > SECRETO
+0346  A0 04               ldy #>t_chico
+0348  20 0F FF            jsr PUTS
+034B  4C 2D 03            jmp turno
+034E  A2 12       menor:  ldx #<t_grande
+0350  A0 04               ldy #>t_grande
+0352  20 0F FF            jsr PUTS
+0355  4C 2D 03            jmp turno
+0358  A2 25       gana:   ldx #<t_gana
+035A  A0 04               ldy #>t_gana
+035C  20 0F FF            jsr PUTS
+035F  A5 14               lda INTENTOS
+0361  20 12 FF            jsr PRDEC
+0364  A2 41               ldx #<t_int
+0366  A0 04               ldy #>t_int
+0368  20 0F FF            jsr PUTS
+036B  60                  rts
+036C  A9 00       leenum: lda #0
+036E  85 13               sta NUM
+0370  20 03 FF    ln1:    jsr GETC
+0373  C9 0D               cmp #13
+0375  F0 21               beq ln9
+0377  C9 30               cmp #'0'
+0379  90 F5               bcc ln1
+037B  C9 3A               cmp #'9'+1
+037D  B0 F1               bcs ln1
+037F  20 00 FF            jsr PUTC
+0382  29 0F               and #$0F
+0384  85 16               sta CIFRA
+0386  A5 13               lda NUM             ; NUM = NUM x 10 + CIFRA = NUM x 8 + NUM x 2 + CIFRA
+0388  0A                  asl A
+0389  85 15               sta DOBLE
+038B  0A                  asl A
+038C  0A                  asl A
+038D  18                  clc
+038E  65 15               adc DOBLE
+0390  18                  clc
+0391  65 16               adc CIFRA
+0393  85 13               sta NUM
+0395  4C 70 03            jmp ln1
+0398  20 0C FF    ln9:    jsr CRLF
+039B  A5 13               lda NUM
+039D  60                  rts
+039E  41 44 49 56 t_ini:    .byte "ADIVINA EL NUMERO (1 a 100). Presiona una tecla para empezar.", 13, 10, 0
+03DE  59 61 20 70 t_listo:  .byte "Ya pense un numero.", 13, 10, 0
+03F4  54 75 20 6E t_num:    .byte "Tu numero: ", 0
+0400  20 20 45 73 t_chico:  .byte "  Es mas chico.", 13, 10, 0
+0412  20 20 45 73 t_grande: .byte "  Es mas grande.", 13, 10, 0
+0425  20 20 43 6F t_gana:   .byte "  Correcto! Lo lograste en ", 0
+0441  20 69 6E 74 t_int:    .byte " intentos.", 13, 10, 0

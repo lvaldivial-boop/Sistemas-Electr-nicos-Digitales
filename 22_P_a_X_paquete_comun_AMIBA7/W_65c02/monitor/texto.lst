@@ -1,0 +1,95 @@
+0300  A2 00       texto:  ldx #0
+0302  20 71 03            jsr msg             ; "Escribe una frase y Enter: "
+0305  20 88 03            jsr leer
+0308  A2 01               ldx #1
+030A  20 71 03            jsr msg             ; "Al reves:    "
+030D  A4 10               ldy LARGO
+030F  C0 00       rv1:    cpy #0
+0311  F0 0A               beq rv2
+0313  88                  dey
+0314  B9 00 08            lda BUF,y
+0317  20 00 FF            jsr PUTC
+031A  4C 0F 03            jmp rv1
+031D  20 0C FF    rv2:    jsr CRLF
+0320  A2 02               ldx #2
+0322  20 71 03            jsr msg             ; "Mayusculas:  "
+0325  A0 00               ldy #0
+0327  C4 10       my1:    cpy LARGO
+0329  F0 14               beq my3
+032B  B9 00 08            lda BUF,y
+032E  C9 61               cmp #'a'
+0330  90 06               bcc my2
+0332  C9 7B               cmp #'z'+1
+0334  B0 02               bcs my2
+0336  29 DF               and #$DF            ; quita el bit 5: minuscula -> mayuscula
+0338  20 00 FF    my2:    jsr PUTC
+033B  C8                  iny
+033C  4C 27 03            jmp my1
+033F  20 0C FF    my3:    jsr CRLF
+0342  A9 00               lda #0
+0344  85 14               sta NVOC
+0346  A0 00               ldy #0
+0348  C4 10       vo1:    cpy LARGO
+034A  F0 18               beq vo4
+034C  B9 00 08            lda BUF,y
+034F  09 20               ora #$20            ; pone el bit 5: mayuscula -> minuscula
+0351  A2 04               ldx #4
+0353  DD C7 03    vo2:    cmp VOCALES,x       ; busca en la tabla
+0356  F0 06               beq vo3
+0358  CA                  dex
+0359  10 F8               bpl vo2
+035B  4C 60 03            jmp vo5
+035E  E6 14       vo3:    inc NVOC
+0360  C8          vo5:    iny
+0361  4C 48 03            jmp vo1
+0364  A2 03       vo4:    ldx #3
+0366  20 71 03            jsr msg             ; "Vocales:      "
+0369  A5 14               lda NVOC
+036B  20 12 FF            jsr PRDEC
+036E  4C 0C FF            jmp CRLF
+0371  BD CC 03    msg:    lda MSGL,x
+0374  85 12               sta PTR
+0376  BD D0 03            lda MSGH,x
+0379  85 13               sta PTR+1
+037B  A0 00               ldy #0
+037D  B1 12       ms1:    lda (PTR),y         ; indirecto indexado
+037F  F0 06               beq ms2
+0381  20 00 FF            jsr PUTC
+0384  C8                  iny
+0385  D0 F6               bne ms1
+0387  60          ms2:    rts
+0388  A0 00       leer:   ldy #0
+038A  20 03 FF    le1:    jsr GETC
+038D  C9 0D               cmp #13
+038F  F0 31               beq le3
+0391  C9 08               cmp #8
+0393  F0 16               beq le4
+0395  C9 7F               cmp #$7F
+0397  F0 12               beq le4
+0399  C9 20               cmp #' '
+039B  90 ED               bcc le1             ; ignora LF y otros controles
+039D  C0 3C               cpy #60
+039F  B0 E9               bcs le1
+03A1  99 00 08            sta BUF,y
+03A4  20 00 FF            jsr PUTC
+03A7  C8                  iny
+03A8  4C 8A 03            jmp le1
+03AB  C0 00       le4:    cpy #0
+03AD  F0 DB               beq le1
+03AF  88                  dey
+03B0  A9 08               lda #8
+03B2  20 00 FF            jsr PUTC
+03B5  A9 20               lda #' '
+03B7  20 00 FF            jsr PUTC
+03BA  A9 08               lda #8
+03BC  20 00 FF            jsr PUTC
+03BF  4C 8A 03            jmp le1
+03C2  84 10       le3:    sty LARGO
+03C4  4C 0C FF            jmp CRLF
+03C7  61 65 69 6F VOCALES: .byte "aeiou"
+03CC  D4 F0 FE 0C MSGL:   .byte <s0, <s1, <s2, <s3
+03D0  03 03 03 04 MSGH:   .byte >s0, >s1, >s2, >s3
+03D4  45 73 63 72 s0:     .byte "Escribe una frase y Enter: ", 0
+03F0  41 6C 20 72 s1:     .byte "Al reves:    ", 0
+03FE  4D 61 79 75 s2:     .byte "Mayusculas:  ", 0
+040C  56 6F 63 61 s3:     .byte "Vocales:     ", 0

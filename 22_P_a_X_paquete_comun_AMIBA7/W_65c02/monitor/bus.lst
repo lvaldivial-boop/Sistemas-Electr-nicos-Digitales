@@ -1,0 +1,6 @@
+0300  A9 55       bus:    lda #$55            ; 2 ciclos
+0302  8D 00 04            sta $0400           ; 4 ciclos
+0305  EE 00 04            inc $0400           ; 6 ciclos (lectura, modificacion, escritura)
+0308  AD 00 04            lda $0400           ; 4 ciclos
+030B  8D C0 7F            sta VIA_ORB         ; 4 ciclos: los LED muestran 56
+030E  4C 00 03            jmp bus             ; 3 ciclos

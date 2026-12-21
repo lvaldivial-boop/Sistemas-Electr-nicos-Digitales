@@ -1,0 +1,56 @@
+Apéndices P a X · Paquete común (TTL emulado y computadora 6502)
+================================================================
+
+Tarjeta:      AMIBA 7 (también AMIBA 2, DE10-Lite y Cyclone V GX)
+Manual:       manual de prácticas v9, Apéndices P a X
+
+ARCHIVOS
+  (esta carpeta): LEEME_WINDOWS.txt, LEEME_paquete.txt
+  P_logica/: nucleo.vhd, tb_nucleo.vhd
+  Q_sumador/: nucleo.vhd, tb_nucleo.vhd
+  R_registros/: nucleo.vhd, tb_nucleo.vhd
+  S_555/: nucleo.vhd, tb_nucleo.vhd
+  T_analizador/: nucleo.vhd, tb_nucleo.vhd
+  U_eeprom/: nucleo.vhd, tb_nucleo.vhd
+  V_ram/: nucleo.vhd, tb_nucleo.vhd
+  W_65c02/: nucleo.vhd, rom65_contenido.vhd
+  W_65c02/monitor/: adivina.lst, adivina.s, adivina.txt, bcd.lst, bcd.s, bcd.txt, bus.lst, bus.s, bus.txt, factorial.lst, factorial.s, factorial.txt, luces.lst, luces.s, luces.txt, monitor.inc, monitor.lst, monitor.s, mult8.lst, mult8.s, mult8.txt, primero.lst, primero.s, primero.txt, reloj.lst, reloj.s, reloj.txt, tabla.lst, tabla.s, tabla.txt, texto.lst, texto.s, texto.txt
+  W_65c02/programas/: fpga.inc, hola.s, hola_fpga.bin, hola_fpga.lst, hola_fpga.s, hola_sxb.bin, hola_sxb.lst, hola_sxb.s, sxb.inc, vectores.s
+  comun/: antirrebote.vhd, display_hex4.vhd, hex7seg.vhd, lcd_ctrl.vhd, lcd_texto.vhd, uart_cola.vhd, uart_rx.vhd, uart_tx.vhd
+  herramientas/: analizador.py, asm65.py, emu6502.py, gen_eeprom.py
+  modelsim/: sim_practica.do
+  placas/amiba2/: amiba2.ucf, top_amiba2.vhd
+  placas/amiba7/: amiba7.xdc, crear_proyecto.tcl, top_amiba7.vhd
+  placas/cyclonev/: crear_proyecto.tcl, top_c5gx.qsf, top_c5gx.sdc, top_c5gx.vhd
+  placas/de10lite/: crear_proyecto.tcl, top_de10lite.qsf, top_de10lite.sdc, top_de10lite.vhd
+  ttl/: bus_8.vhd, eeprom_contenido.vhd, mem_pkg.vhd, ne555.vhd, ttl_compuertas.vhd, ttl_flipflops.vhd, ttl_memorias.vhd, ttl_msi.vhd
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+QUÉ CARPETA ES CADA PRÁCTICA
+  P  P_logica       compuertas, latches, contadores y ASM con chips 74LS emulados
+  Q  Q_sumador      sumador/restador de 8 bits (74LS283 + 74LS86)
+  R  R_registros    registros 74LS173, bus 74LS245 y microoperaciones
+  S  S_555          módulo de reloj con tres 555
+  T  T_analizador   analizador lógico de 8 canales por UART (herramientas/analizador.py)
+  U  U_eeprom       programador y decodificador con EEPROM 28C16
+  V  V_ram          RAM con 74LS189 / 74LS289
+  W  W_65c02        computadora 6502 (cpu.v y ALU.v de github.com/Arlet/verilog-6502 aparte)
+  X  W_65c02/monitor  monitor en ROM y los programas de las 8 prácticas del apéndice X
+
+SIMULAR (ModelSim): en la carpeta modelsim/ escribe  do sim_practica.do X
+  con X = P_logica, Q_sumador, ..., V_ram. Cada una imprime «TODO CORRECTO».
+
+SINTETIZAR (Vivado 2020.1, AMIBA 7): copia el paquete a C:/practicas_P_a_X y en la consola Tcl:
+     cd C:/practicas_P_a_X/placas/amiba7
+     set practica Q_sumador        (o la que toque)
+     set bitstream 1
+     source crear_proyecto.tcl
+  Graba el .bit con INTegra. Para otras tarjetas usa placas/amiba2, de10lite o cyclonev.
+
+PROGRAMAS DEL 6502 (apéndice X): los .txt de W_65c02/monitor se pegan en PuTTY
+  (clic derecho) y se ejecutan con G 0300. Detalle en LEEME_paquete.txt.
+
+PROBAR EN LA TARJETA
+  Cada práctica muestra sus resultados en el LCD, los LED o la terminal, según el manual.
+
+Más detalle en el LEEME_paquete / README_paquete de esta carpeta (notas originales del paquete).

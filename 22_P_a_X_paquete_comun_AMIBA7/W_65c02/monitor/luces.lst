@@ -1,0 +1,29 @@
+0300  A2 3B       luces:  ldx #<msg
+0302  A0 03               ldy #>msg
+0304  20 0F FF            jsr PUTS
+0307  A9 01               lda #$01
+0309  85 10               sta PATRON
+030B  A5 10       ciclo:  lda PATRON
+030D  8D C0 7F            sta VIA_ORB
+0310  AD C1 7F            lda VIA_ORA         ; retardo de (SW + 1) x 327 680 ciclos
+0313  85 11               sta VECES
+0315  E6 11               inc VECES           ; SW = $FF da 0, que equivale a 256 vueltas
+0317  A0 00       r0:     ldy #0
+0319  A2 00       r1:     ldx #0
+031B  CA          r2:     dex                 ; 2 ciclos
+031C  D0 FD               bne r2              ; 3 ciclos: 256 x 5 = 1280 ciclos
+031E  88                  dey
+031F  D0 F8               bne r1              ; 256 x 1280 = 327 680 ciclos (32.8 ms)
+0321  C6 11               dec VECES
+0323  D0 F2               bne r0
+0325  20 06 FF            jsr TECLA           ; hay tecla?
+0328  B0 0B               bcs fin
+032A  06 10               asl PATRON          ; siguiente LED
+032C  D0 DD               bne ciclo
+032E  A9 01               lda #$01            ; despues del LED 8 vuelve al 1
+0330  85 10               sta PATRON
+0332  4C 0B 03            jmp ciclo
+0335  A9 00       fin:    lda #0
+0337  8D C0 7F            sta VIA_ORB
+033A  60                  rts
+033B  4C 55 43 45 msg:    .byte "LUCES: los switches dan la velocidad. Una tecla regresa.", 13, 10, 0

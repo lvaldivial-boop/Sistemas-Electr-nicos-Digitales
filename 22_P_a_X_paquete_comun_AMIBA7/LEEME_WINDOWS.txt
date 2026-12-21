@@ -1,0 +1,23 @@
+PRÁCTICAS P A X EN WINDOWS (ModelSim 10.5b, Vivado 2020.1 e INTegra)
+
+Copia la carpeta practicas_P_a_X a C:\ (ruta corta y sin espacios).
+
+1. Simular en ModelSim
+   File > Change Directory...  ->  C:/practicas_P_a_X/modelsim
+   En el Transcript:
+       do sim_practica.do P_logica
+   Debe terminar con "PRACTICA P: TODO CORRECTO".
+   Para las siguientes: Q_sumador, R_registros, S_555, T_analizador, U_eeprom, V_ram.
+
+2. Bitstream en Vivado (consola Tcl)
+       cd C:/practicas_P_a_X/placas/amiba7
+       set practica P_logica ; set bitstream 1 ; source crear_proyecto.tcl
+   El .bit queda en
+   placas/amiba7/vivado_P_logica/amiba7_P_logica.runs/impl_1/top_amiba7.bit
+
+3. Grabar top_amiba7.bit con INTegra (FPGA o FLASH).
+
+Controles en la AMIBA 7
+   PB1 (joystick arriba) = reset   PB2 (izquierda) = paso   PB3 (abajo) = aux (cambia de modo)
+   SW1..SW8 = sw(0)..sw(7), SW1 a la derecha. LED1..LED8 = led(0)..led(7).
+   Display: el dígito izquierdo es el modo. LCD 16x2 en el puerto P5.

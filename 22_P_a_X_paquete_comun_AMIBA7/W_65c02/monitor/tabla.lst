@@ -1,0 +1,35 @@
+0300  AD C1 7F    tabla:  lda VIA_ORA
+0303  85 10               sta N
+0305  A9 00               lda #0
+0307  85 12               sta ACU
+0309  85 13               sta ACU+1
+030B  A9 01               lda #1
+030D  85 14               sta I
+030F  18          lazo:   clc                 ; ACU = ACU + N (16 bits)
+0310  A5 12               lda ACU
+0312  65 10               adc N
+0314  85 12               sta ACU
+0316  A5 13               lda ACU+1
+0318  69 00               adc #0
+031A  85 13               sta ACU+1
+031C  A5 10               lda N
+031E  20 12 FF            jsr PRDEC
+0321  A2 47               ldx #<por
+0323  A0 03               ldy #>por
+0325  20 0F FF            jsr PUTS
+0328  A5 14               lda I
+032A  20 12 FF            jsr PRDEC
+032D  A2 4B               ldx #<igual
+032F  A0 03               ldy #>igual
+0331  20 0F FF            jsr PUTS
+0334  A6 12               ldx ACU
+0336  A4 13               ldy ACU+1
+0338  20 15 FF            jsr PRDEC16
+033B  20 0C FF            jsr CRLF
+033E  E6 14               inc I
+0340  A5 14               lda I
+0342  C9 0B               cmp #11
+0344  D0 C9               bne lazo
+0346  60                  rts
+0347  20 78 20 00 por:    .byte " x ", 0
+034B  20 3D 20 00 igual:  .byte " = ", 0

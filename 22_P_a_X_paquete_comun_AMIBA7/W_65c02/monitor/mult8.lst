@@ -1,0 +1,48 @@
+0300  A9 00       mult8:  lda #0
+0302  85 22               sta PROD
+0304  85 23               sta PROD+1
+0306  85 25               sta MC16+1
+0308  A5 20               lda MCANDO
+030A  85 24               sta MC16
+030C  A5 21               lda MCADOR
+030E  85 26               sta BITS
+0310  A2 08               ldx #8              ; 8 bits del multiplicador
+0312  46 26       m1:     lsr BITS            ; bit menos significativo -> C
+0314  90 0D               bcc m2
+0316  18                  clc                 ; si el bit es 1: PROD = PROD + MC16
+0317  A5 22               lda PROD
+0319  65 24               adc MC16
+031B  85 22               sta PROD
+031D  A5 23               lda PROD+1
+031F  65 25               adc MC16+1
+0321  85 23               sta PROD+1
+0323  06 24       m2:     asl MC16            ; MC16 = MC16 x 2
+0325  26 25               rol MC16+1
+0327  CA                  dex
+0328  D0 E8               bne m1
+032A  A5 20               lda MCANDO          ; imprime el resultado
+032C  20 12 FF            jsr PRDEC
+032F  A2 62               ldx #<t_por
+0331  A0 03               ldy #>t_por
+0333  20 0F FF            jsr PUTS
+0336  A5 21               lda MCADOR
+0338  20 12 FF            jsr PRDEC
+033B  A2 66               ldx #<t_igual
+033D  A0 03               ldy #>t_igual
+033F  20 0F FF            jsr PUTS
+0342  A6 22               ldx PROD
+0344  A4 23               ldy PROD+1
+0346  20 15 FF            jsr PRDEC16
+0349  A2 6A               ldx #<t_hex
+034B  A0 03               ldy #>t_hex
+034D  20 0F FF            jsr PUTS
+0350  A5 23               lda PROD+1
+0352  20 09 FF            jsr PRBYTE
+0355  A5 22               lda PROD
+0357  20 09 FF            jsr PRBYTE
+035A  A9 29               lda #')'
+035C  20 00 FF            jsr PUTC
+035F  4C 0C FF            jmp CRLF            ; CRLF termina con RTS: regresa al monitor
+0362  20 78 20 00 t_por:   .byte " x ", 0
+0366  20 3D 20 00 t_igual: .byte " = ", 0
+036A  20 28 24 00 t_hex:   .byte " ($", 0

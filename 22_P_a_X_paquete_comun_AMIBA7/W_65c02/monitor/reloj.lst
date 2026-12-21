@@ -1,0 +1,98 @@
+0300  78          reloj:  sei
+0301  AD 90 02            lda VEC_IRQ         ; guarda el vector del monitor y pone el propio
+0304  85 15               sta VIEJO
+0306  AD 91 02            lda VEC_IRQ+1
+0309  85 16               sta VIEJO+1
+030B  A9 86               lda #<isr
+030D  8D 90 02            sta VEC_IRQ
+0310  A9 03               lda #>isr
+0312  8D 91 02            sta VEC_IRQ+1
+0315  A9 00               lda #0
+0317  85 10               sta TICKS
+0319  85 11               sta SEG
+031B  85 12               sta MIN
+031D  85 13               sta HOR
+031F  85 14               sta CAMBIO
+0321  A9 40               lda #$40            ; T1 continuo
+0323  8D CB 7F            sta VIA_ACR
+0326  A9 4F               lda #<PERIODO
+0328  8D C4 7F            sta VIA_T1CL        ; latch bajo
+032B  A9 C3               lda #>PERIODO
+032D  8D C5 7F            sta VIA_T1CH        ; latch alto: carga el contador y arranca
+0330  A9 C0               lda #$C0            ; habilita la IRQ de T1
+0332  8D CE 7F            sta VIA_IER
+0335  A2 D0               ldx #<msg
+0337  A0 03               ldy #>msg
+0339  20 0F FF            jsr PUTS
+033C  20 68 03            jsr mostrar
+033F  58                  cli                 ; a partir de aqui hay interrupciones
+0340  A5 14       lazo:   lda CAMBIO
+0342  F0 07               beq la2
+0344  A9 00               lda #0
+0346  85 14               sta CAMBIO
+0348  20 68 03            jsr mostrar
+034B  20 06 FF    la2:    jsr TECLA
+034E  90 F0               bcc lazo
+0350  78                  sei                 ; termina: quita la IRQ y restaura el vector
+0351  A9 40               lda #$40
+0353  8D CE 7F            sta VIA_IER
+0356  A5 15               lda VIEJO
+0358  8D 90 02            sta VEC_IRQ
+035B  A5 16               lda VIEJO+1
+035D  8D 91 02            sta VEC_IRQ+1
+0360  A9 00               lda #0
+0362  8D C0 7F            sta VIA_ORB
+0365  4C 0C FF            jmp CRLF
+0368  A9 0D               lda #13
+036A  20 00 FF            jsr PUTC
+036D  A5 13               lda HOR
+036F  20 09 FF            jsr PRBYTE
+0372  A9 3A               lda #':'
+0374  20 00 FF            jsr PUTC
+0377  A5 12               lda MIN
+0379  20 09 FF            jsr PRBYTE
+037C  A9 3A               lda #':'
+037E  20 00 FF            jsr PUTC
+0381  A5 11               lda SEG
+0383  4C 09 FF            jmp PRBYTE
+0386  48          isr:    pha
+0387  AD C4 7F            lda VIA_T1CL        ; leer T1C-L limpia la bandera: si no, la IRQ se repite
+038A  E6 10               inc TICKS
+038C  A5 10               lda TICKS
+038E  C9 C8               cmp #200
+0390  D0 3C               bne is9
+0392  A9 00               lda #0
+0394  85 10               sta TICKS
+0396  F8                  sed                 ; reloj en BCD (RTI restaura la bandera D)
+0397  18                  clc
+0398  A5 11               lda SEG
+039A  69 01               adc #$01
+039C  85 11               sta SEG
+039E  C9 60               cmp #$60
+03A0  D0 22               bne is8
+03A2  A9 00               lda #0
+03A4  85 11               sta SEG
+03A6  18                  clc
+03A7  A5 12               lda MIN
+03A9  69 01               adc #$01
+03AB  85 12               sta MIN
+03AD  C9 60               cmp #$60
+03AF  D0 13               bne is8
+03B1  A9 00               lda #0
+03B3  85 12               sta MIN
+03B5  18                  clc
+03B6  A5 13               lda HOR
+03B8  69 01               adc #$01
+03BA  85 13               sta HOR
+03BC  C9 24               cmp #$24
+03BE  D0 04               bne is8
+03C0  A9 00               lda #0
+03C2  85 13               sta HOR
+03C4  D8          is8:    cld
+03C5  A5 11               lda SEG             ; segundos en BCD en los LED
+03C7  8D C0 7F            sta VIA_ORB
+03CA  A9 01               lda #1
+03CC  85 14               sta CAMBIO
+03CE  68          is9:    pla
+03CF  40                  rti
+03D0  52 65 6C 6F msg:    .byte "Reloj con IRQ del T1. Una tecla regresa.", 13, 10, 0

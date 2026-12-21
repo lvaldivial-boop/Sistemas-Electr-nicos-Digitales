@@ -1,0 +1,3 @@
+0300  A9 2A               lda #$2A            ; A9 2A
+0302  20 09 FF            jsr PRBYTE          ; 20 09 FF   imprime 2A
+0305  00                  brk                 ; 00         el monitor muestra los registros

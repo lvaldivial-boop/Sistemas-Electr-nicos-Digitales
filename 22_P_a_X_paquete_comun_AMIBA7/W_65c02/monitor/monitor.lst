@@ -1,0 +1,607 @@
+E000  78          inicio: sei
+E001  D8                  cld
+E002  A2 FF               ldx #$FF
+E004  9A                  txs
+E005  8D 81 7F            sta ACIA_STATUS     ; reinicio programado de la ACIA
+E008  A9 0B               lda #$0B            ; sin paridad, sin eco, sin IRQ
+E00A  8D 82 7F            sta ACIA_CMD
+E00D  A9 1F               lda #$1F            ; 8 bits, 1 de parada
+E00F  8D 83 7F            sta ACIA_CTRL
+E012  A9 FF               lda #$FF
+E014  8D C2 7F            sta VIA_DDRB        ; puerto B: LED
+E017  A9 00               lda #$00
+E019  8D C3 7F            sta VIA_DDRA        ; puerto A: switches
+E01C  8D C0 7F            sta VIA_ORB
+E01F  8D 84 02            sta RA
+E022  8D 85 02            sta RX
+E025  8D 86 02            sta RY
+E028  8D 87 02            sta RP
+E02B  8D 89 02            sta RPC
+E02E  8D 8A 02            sta RPC+1
+E031  A9 FF               lda #$FF
+E033  8D 88 02            sta RS
+E036  A9 F8               lda #<irq_nada      ; vectores en RAM por omision: RTI
+E038  8D 90 02            sta VEC_IRQ
+E03B  8D 92 02            sta VEC_NMI
+E03E  A9 E4               lda #>irq_nada
+E040  8D 91 02            sta VEC_IRQ+1
+E043  8D 93 02            sta VEC_NMI+1
+E046  A9 00               lda #$00            ; G sin direccion: $0300
+E048  85 F6               sta GDIR
+E04A  A9 03               lda #$03
+E04C  85 F7               sta GDIR+1
+E04E  20 DE E3    vacia:  jsr tecla           ; descarta lo que haya en la cola de recepcion
+E051  B0 FB               bcs vacia
+E053  A2 F9               ldx #<titulo
+E055  A0 E4               ldy #>titulo
+E057  20 18 E4            jsr puts
+E05A  A2 FF       mon:    ldx #$FF            ; arranque en caliente
+E05C  9A                  txs
+E05D  D8                  cld
+E05E  AD 81 7F    bucle:  lda ACIA_STATUS     ; si ya llego la siguiente linea (texto pegado)
+E061  29 08               and #$08            ; no se imprime el indicador: asi la salida no
+E063  D0 0A               bne bu1             ; es mas larga que la entrada y no se pierden bytes
+E065  A9 3E               lda #'>'
+E067  20 C6 E3            jsr putc
+E06A  A9 20               lda #' '
+E06C  20 C6 E3            jsr putc
+E06F  20 86 E2    bu1:    jsr leelinea
+E072  A0 00               ldy #0
+E074  20 F3 E2            jsr blancos
+E077  B9 00 02            lda LINEA,y
+E07A  F0 E2               beq bucle
+E07C  C9 4D               cmp #'M'
+E07E  D0 03               bne d1
+E080  4C 0F E1            jmp c_m
+E083  C9 47       d1:     cmp #'G'
+E085  D0 03               bne d2
+E087  4C 2F E2            jmp c_g
+E08A  C9 52       d2:     cmp #'R'
+E08C  D0 03               bne d3
+E08E  4C 76 E2            jmp c_r
+E091  C9 4C       d3:     cmp #'L'            ; (no F: una direccion puede empezar con F)
+E093  D0 03               bne d4
+E095  4C DF E1            jmp c_f
+E098  C9 48       d4:     cmp #'H'
+E09A  F0 04               beq d5
+E09C  C9 3F               cmp #'?'
+E09E  D0 03               bne d6
+E0A0  4C 7C E2    d5:     jmp c_h
+E0A3  C9 3A       d6:     cmp #':'
+E0A5  D0 04               bne d7
+E0A7  C8                  iny                 ; ": hh hh ..." sigue donde se quedo
+E0A8  4C F0 E0            jmp deposito
+E0AB  20 FE E2    d7:     jsr gethex          ; aaaa, aaaa.bbbb o aaaa: hh hh ...
+E0AE  D0 03               bne d8
+E0B0  4C E5 E0            jmp error
+E0B3  20 3E E3    d8:     jsr val_ptr
+E0B6  20 F3 E2            jsr blancos
+E0B9  B9 00 02            lda LINEA,y
+E0BC  D0 06               bne d9
+E0BE  20 50 E3            jsr ptr15           ; solo aaaa: 16 bytes
+E0C1  4C 34 E1            jmp volcado
+E0C4  C9 3A       d9:     cmp #':'
+E0C6  D0 04               bne d10
+E0C8  C8                  iny
+E0C9  4C F0 E0            jmp deposito
+E0CC  C9 2E       d10:    cmp #'.'
+E0CE  F0 03               beq d11
+E0D0  4C E5 E0            jmp error
+E0D3  C8          d11:    iny
+E0D4  20 F3 E2            jsr blancos
+E0D7  20 FE E2            jsr gethex
+E0DA  D0 03               bne d12
+E0DC  4C E5 E0            jmp error
+E0DF  20 47 E3    d12:    jsr val_fin
+E0E2  4C 34 E1            jmp volcado
+E0E5  A9 3F       error:  lda #'?'
+E0E7  20 C6 E3            jsr putc
+E0EA  20 EC E3            jsr crlf
+E0ED  4C 5E E0            jmp bucle
+E0F0  20 F3 E2            jsr blancos
+E0F3  B9 00 02            lda LINEA,y
+E0F6  F0 14               beq dep_fin
+E0F8  20 FE E2            jsr gethex
+E0FB  F0 E8               beq error
+E0FD  A5 F4               lda VAL
+E0FF  A2 00               ldx #0
+E101  81 F0               sta (PTR,x)
+E103  E6 F0               inc PTR
+E105  D0 E9               bne deposito
+E107  E6 F1               inc PTR+1
+E109  4C F0 E0            jmp deposito
+E10C  4C 5E E0            jmp bucle
+E10F  C8          c_m:    iny
+E110  20 F3 E2            jsr blancos
+E113  20 FE E2            jsr gethex
+E116  F0 CD               beq error
+E118  20 3E E3            jsr val_ptr
+E11B  20 F3 E2            jsr blancos
+E11E  B9 00 02            lda LINEA,y
+E121  D0 06               bne cm2
+E123  20 50 E3            jsr ptr15
+E126  4C 34 E1            jmp volcado
+E129  20 FE E2    cm2:    jsr gethex
+E12C  F0 B7               beq error
+E12E  20 47 E3            jsr val_fin
+E131  4C 34 E1            jmp volcado
+E134  A5 F2               lda FIN             ; si FIN < PTR, solo una linea
+E136  C5 F0               cmp PTR
+E138  A5 F3               lda FIN+1
+E13A  E5 F1               sbc PTR+1
+E13C  B0 03               bcs vo1
+E13E  20 50 E3            jsr ptr15
+E141  A9 00       vo1:    lda #0
+E143  85 FF               sta FINAL
+E145  A5 F1       vlin:   lda PTR+1
+E147  20 F9 E3            jsr prbyte
+E14A  A5 F0               lda PTR
+E14C  20 F9 E3            jsr prbyte
+E14F  A9 3A               lda #':'
+E151  20 C6 E3            jsr putc
+E154  A9 20               lda #' '
+E156  20 C6 E3            jsr putc
+E159  A9 00               lda #0
+E15B  85 FD               sta NB
+E15D  A2 00       vbyte:  ldx #0
+E15F  A1 F0               lda (PTR,x)
+E161  A6 FD               ldx NB
+E163  9D A0 02            sta BUFV,x
+E166  20 F9 E3            jsr prbyte
+E169  A9 20               lda #' '
+E16B  20 C6 E3            jsr putc
+E16E  E6 FD               inc NB
+E170  A5 F0               lda PTR             ; era el ultimo?
+E172  C5 F2               cmp FIN
+E174  D0 08               bne vsig
+E176  A5 F1               lda PTR+1
+E178  C5 F3               cmp FIN+1
+E17A  D0 02               bne vsig
+E17C  E6 FF               inc FINAL
+E17E  E6 F0       vsig:   inc PTR
+E180  D0 06               bne vs2
+E182  E6 F1               inc PTR+1
+E184  D0 02               bne vs2
+E186  E6 FF               inc FINAL           ; paso de $FFFF a $0000
+E188  A5 FF       vs2:    lda FINAL
+E18A  D0 06               bne vasc
+E18C  A5 FD               lda NB
+E18E  C9 10               cmp #16
+E190  D0 CB               bne vbyte
+E192  A5 FD       vasc:   lda NB              ; rellena si la linea quedo corta
+E194  85 FC               sta CNT
+E196  A5 FC       vrel:   lda CNT
+E198  C9 10               cmp #16
+E19A  F0 10               beq vas2
+E19C  A9 20               lda #' '
+E19E  20 C6 E3            jsr putc
+E1A1  20 C6 E3            jsr putc
+E1A4  20 C6 E3            jsr putc
+E1A7  E6 FC               inc CNT
+E1A9  4C 96 E1            jmp vrel
+E1AC  A9 7C       vas2:   lda #'|'
+E1AE  20 C6 E3            jsr putc
+E1B1  A2 00               ldx #0
+E1B3  BD A0 02    vas3:   lda BUFV,x
+E1B6  C9 20               cmp #' '
+E1B8  90 04               bcc vpunto
+E1BA  C9 7F               cmp #$7F
+E1BC  90 02               bcc vimp
+E1BE  A9 2E       vpunto: lda #'.'
+E1C0  20 C6 E3    vimp:   jsr putc
+E1C3  E8                  inx
+E1C4  E4 FD               cpx NB
+E1C6  D0 EB               bne vas3
+E1C8  A9 7C               lda #'|'
+E1CA  20 C6 E3            jsr putc
+E1CD  20 EC E3            jsr crlf
+E1D0  A5 FF               lda FINAL
+E1D2  D0 08               bne vfin
+E1D4  20 DE E3            jsr tecla           ; cualquier tecla detiene el volcado
+E1D7  B0 03               bcs vfin
+E1D9  4C 45 E1            jmp vlin
+E1DC  4C 5E E0    vfin:   jmp bucle
+E1DF  C8          c_f:    iny
+E1E0  20 F3 E2            jsr blancos
+E1E3  20 FE E2            jsr gethex
+E1E6  F0 44               beq cf_err
+E1E8  20 3E E3            jsr val_ptr
+E1EB  20 F3 E2            jsr blancos
+E1EE  20 FE E2            jsr gethex
+E1F1  F0 39               beq cf_err
+E1F3  20 47 E3            jsr val_fin
+E1F6  20 F3 E2            jsr blancos
+E1F9  20 FE E2            jsr gethex
+E1FC  F0 2E               beq cf_err
+E1FE  A5 F4               lda VAL
+E200  8D 80 02            sta TMP
+E203  A5 F2               lda FIN             ; FIN debe ser >= PTR
+E205  C5 F0               cmp PTR
+E207  A5 F3               lda FIN+1
+E209  E5 F1               sbc PTR+1
+E20B  90 1F               bcc cf_err
+E20D  A2 00       cf1:    ldx #0
+E20F  AD 80 02            lda TMP
+E212  81 F0               sta (PTR,x)
+E214  A5 F0               lda PTR
+E216  C5 F2               cmp FIN
+E218  D0 06               bne cf2
+E21A  A5 F1               lda PTR+1
+E21C  C5 F3               cmp FIN+1
+E21E  F0 09               beq cf3
+E220  E6 F0       cf2:    inc PTR
+E222  D0 E9               bne cf1
+E224  E6 F1               inc PTR+1
+E226  4C 0D E2            jmp cf1
+E229  4C 5E E0    cf3:    jmp bucle
+E22C  4C E5 E0    cf_err: jmp error
+E22F  C8          c_g:    iny
+E230  20 F3 E2            jsr blancos
+E233  B9 00 02            lda LINEA,y
+E236  F0 0D               beq cg1
+E238  20 FE E2            jsr gethex
+E23B  F0 EF               beq cf_err
+E23D  A5 F4               lda VAL
+E23F  85 F6               sta GDIR
+E241  A5 F5               lda VAL+1
+E243  85 F7               sta GDIR+1
+E245  A2 08       cg1:    ldx #8              ; espera ~1 ms a que llegue el LF que sigue al CR
+E247  A0 00       cg2:    ldy #0              ; (miniterm manda CR LF) y lo descarta, para que
+E249  88          cg3:    dey                 ; el programa no lo tome como una tecla
+E24A  D0 FD               bne cg3
+E24C  CA                  dex
+E24D  D0 F8               bne cg2
+E24F  20 DE E3    cg4:    jsr tecla
+E252  B0 FB               bcs cg4
+E254  20 73 E2            jsr salto
+E257  08                  php                 ; regreso del programa con RTS
+E258  8D 84 02            sta RA
+E25B  8E 85 02            stx RX
+E25E  8C 86 02            sty RY
+E261  68                  pla
+E262  8D 87 02            sta RP
+E265  BA                  tsx
+E266  8E 88 02            stx RS
+E269  D8                  cld
+E26A  20 EC E3            jsr crlf
+E26D  20 66 E3            jsr mregs
+E270  4C 5A E0            jmp mon
+E273  6C F6 00    salto:  jmp (GDIR)
+E276  20 66 E3    c_r:    jsr mregs
+E279  4C 5E E0            jmp bucle
+E27C  A2 49       c_h:    ldx #<ayuda
+E27E  A0 E5               ldy #>ayuda
+E280  20 18 E4            jsr puts
+E283  4C 5E E0            jmp bucle
+E286  A0 00               ldy #0
+E288  20 D3 E3    ll1:    jsr getc
+E28B  C9 0D               cmp #13
+E28D  F0 58               beq llcr
+E28F  C9 0A               cmp #10
+E291  F0 3F               beq lllf
+E293  C9 08               cmp #8
+E295  F0 24               beq llbs
+E297  C9 7F               cmp #$7F
+E299  F0 20               beq llbs
+E29B  C9 20               cmp #' '
+E29D  90 E9               bcc ll1
+E29F  C0 48               cpy #MAXLIN
+E2A1  B0 E5               bcs ll1
+E2A3  C9 61               cmp #'a'
+E2A5  90 06               bcc ll2
+E2A7  C9 7B               cmp #'z'+1
+E2A9  B0 02               bcs ll2
+E2AB  29 DF               and #$DF
+E2AD  A2 00       ll2:    ldx #0
+E2AF  86 F8               stx ULTCR
+E2B1  99 00 02            sta LINEA,y
+E2B4  20 C6 E3            jsr putc
+E2B7  C8                  iny
+E2B8  4C 88 E2            jmp ll1
+E2BB  C0 00       llbs:   cpy #0
+E2BD  F0 C9               beq ll1
+E2BF  88                  dey
+E2C0  A9 08               lda #8
+E2C2  20 C6 E3            jsr putc
+E2C5  A9 20               lda #' '
+E2C7  20 C6 E3            jsr putc
+E2CA  A9 08               lda #8
+E2CC  20 C6 E3            jsr putc
+E2CF  4C 88 E2            jmp ll1
+E2D2  A5 F8       lllf:   lda ULTCR           ; LF despues de CR: se ignora
+E2D4  F0 07               beq lf1
+E2D6  A9 00               lda #0
+E2D8  85 F8               sta ULTCR
+E2DA  4C 88 E2            jmp ll1
+E2DD  A9 00       lf1:    lda #0              ; LF solo termina la linea; se contesta solo LF
+E2DF  99 00 02            sta LINEA,y         ; para que la salida no sea mas larga que la
+E2E2  A9 0A               lda #10             ; entrada (miniterm lo muestra como salto completo)
+E2E4  4C C6 E3            jmp putc
+E2E7  A9 01       llcr:   lda #1
+E2E9  85 F8               sta ULTCR
+E2EB  A9 00               lda #0
+E2ED  99 00 02            sta LINEA,y
+E2F0  4C EC E3            jmp crlf
+E2F3  B9 00 02            lda LINEA,y
+E2F6  C9 20               cmp #' '
+E2F8  D0 03               bne bl1
+E2FA  C8                  iny
+E2FB  D0 F6               bne blancos
+E2FD  60          bl1:    rts
+E2FE  A9 00       gethex: lda #0
+E300  85 F4               sta VAL
+E302  85 F5               sta VAL+1
+E304  85 FE               sta DIGS
+E306  B9 00 02    gh1:    lda LINEA,y
+E309  20 24 E3            jsr eshex
+E30C  B0 13               bcs gh3
+E30E  A2 04               ldx #4
+E310  06 F4       gh2:    asl VAL
+E312  26 F5               rol VAL+1
+E314  CA                  dex
+E315  D0 F9               bne gh2
+E317  05 F4               ora VAL
+E319  85 F4               sta VAL
+E31B  E6 FE               inc DIGS
+E31D  C8                  iny
+E31E  4C 06 E3            jmp gh1
+E321  A5 FE       gh3:    lda DIGS
+E323  60                  rts
+E324  C9 30       eshex:  cmp #'0'
+E326  90 14               bcc ehno
+E328  C9 3A               cmp #'9'+1
+E32A  90 0C               bcc ehdig
+E32C  C9 41               cmp #'A'
+E32E  90 0C               bcc ehno
+E330  C9 47               cmp #'F'+1
+E332  B0 08               bcs ehno
+E334  E9 36               sbc #$36            ; C = 0: resta $37 ('A' -> 10)
+E336  18                  clc
+E337  60                  rts
+E338  E9 2F       ehdig:  sbc #$2F            ; C = 0: resta $30
+E33A  18                  clc
+E33B  60                  rts
+E33C  38          ehno:   sec
+E33D  60                  rts
+E33E  A5 F4               lda VAL
+E340  85 F0               sta PTR
+E342  A5 F5               lda VAL+1
+E344  85 F1               sta PTR+1
+E346  60                  rts
+E347  A5 F4               lda VAL
+E349  85 F2               sta FIN
+E34B  A5 F5               lda VAL+1
+E34D  85 F3               sta FIN+1
+E34F  60                  rts
+E350  18          ptr15:  clc
+E351  A5 F0               lda PTR
+E353  69 0F               adc #15
+E355  85 F2               sta FIN
+E357  A5 F1               lda PTR+1
+E359  69 00               adc #0
+E35B  85 F3               sta FIN+1
+E35D  90 06               bcc p15
+E35F  A9 FF               lda #$FF
+E361  85 F2               sta FIN
+E363  85 F3               sta FIN+1
+E365  60          p15:    rts
+E366  A2 20       mregs:  ldx #<t_a
+E368  A0 E5               ldy #>t_a
+E36A  20 18 E4            jsr puts
+E36D  AD 84 02            lda RA
+E370  20 F9 E3            jsr prbyte
+E373  A2 23               ldx #<t_x
+E375  A0 E5               ldy #>t_x
+E377  20 18 E4            jsr puts
+E37A  AD 85 02            lda RX
+E37D  20 F9 E3            jsr prbyte
+E380  A2 27               ldx #<t_y
+E382  A0 E5               ldy #>t_y
+E384  20 18 E4            jsr puts
+E387  AD 86 02            lda RY
+E38A  20 F9 E3            jsr prbyte
+E38D  A2 2B               ldx #<t_s
+E38F  A0 E5               ldy #>t_s
+E391  20 18 E4            jsr puts
+E394  AD 88 02            lda RS
+E397  20 F9 E3            jsr prbyte
+E39A  A2 2F               ldx #<t_p
+E39C  A0 E5               ldy #>t_p
+E39E  20 18 E4            jsr puts
+E3A1  AD 87 02            lda RP
+E3A4  20 F9 E3            jsr prbyte
+E3A7  A2 33               ldx #<t_nv
+E3A9  A0 E5               ldy #>t_nv
+E3AB  20 18 E4            jsr puts
+E3AE  AD 87 02            lda RP
+E3B1  8D 80 02            sta TMP
+E3B4  A2 08               ldx #8
+E3B6  0E 80 02    mr1:    asl TMP
+E3B9  A9 30               lda #'0'
+E3BB  69 00               adc #0              ; '0' + bit que salio en C
+E3BD  20 C6 E3            jsr putc
+E3C0  CA                  dex
+E3C1  D0 F3               bne mr1
+E3C3  4C EC E3            jmp crlf
+E3C6  48          putc:   pha
+E3C7  AD 81 7F    pc1:    lda ACIA_STATUS     ; espera lugar en la cola de transmision (TDRE)
+E3CA  29 10               and #$10
+E3CC  F0 F9               beq pc1
+E3CE  68                  pla
+E3CF  8D 80 7F            sta ACIA_DATA
+E3D2  60                  rts
+E3D3  AD 81 7F    getc:   lda ACIA_STATUS     ; espera un byte recibido (RDRF)
+E3D6  29 08               and #$08
+E3D8  F0 F9               beq getc
+E3DA  AD 80 7F            lda ACIA_DATA
+E3DD  60                  rts
+E3DE  AD 81 7F    tecla:  lda ACIA_STATUS
+E3E1  29 08               and #$08
+E3E3  F0 05               beq tc1
+E3E5  AD 80 7F            lda ACIA_DATA
+E3E8  38                  sec
+E3E9  60                  rts
+E3EA  18          tc1:    clc
+E3EB  60                  rts
+E3EC  48          crlf:   pha
+E3ED  A9 0D               lda #13
+E3EF  20 C6 E3            jsr putc
+E3F2  A9 0A               lda #10
+E3F4  20 C6 E3            jsr putc
+E3F7  68                  pla
+E3F8  60                  rts
+E3F9  08          prbyte: php
+E3FA  D8                  cld
+E3FB  48                  pha
+E3FC  4A                  lsr A
+E3FD  4A                  lsr A
+E3FE  4A                  lsr A
+E3FF  4A                  lsr A
+E400  20 0B E4            jsr prnib
+E403  68                  pla
+E404  48                  pha
+E405  20 0B E4            jsr prnib
+E408  68                  pla
+E409  28                  plp
+E40A  60                  rts
+E40B  29 0F       prnib:  and #$0F
+E40D  09 30               ora #'0'
+E40F  C9 3A               cmp #'9'+1
+E411  90 02               bcc pn1
+E413  69 06               adc #6              ; C = 1: suma 7 ('9'+1 -> 'A')
+E415  4C C6 E3    pn1:    jmp putc
+E418  86 FA       puts:   stx SPTR
+E41A  84 FB               sty SPTR+1
+E41C  A0 00               ldy #0
+E41E  B1 FA       ps1:    lda (SPTR),y
+E420  F0 0B               beq ps2
+E422  20 C6 E3            jsr putc
+E425  C8                  iny
+E426  D0 F6               bne ps1
+E428  E6 FB               inc SPTR+1
+E42A  4C 1E E4            jmp ps1
+E42D  60          ps2:    rts
+E42E  8D 94 02    prdec:  sta N16
+E431  8A                  txa
+E432  48                  pha
+E433  98                  tya
+E434  48                  pha
+E435  A9 00               lda #0
+E437  8D 95 02            sta N16+1
+E43A  AE 94 02            ldx N16
+E43D  A0 00               ldy #0
+E43F  20 47 E4            jsr prdec16
+E442  68                  pla
+E443  A8                  tay
+E444  68                  pla
+E445  AA                  tax
+E446  60                  rts
+E447  08                  php
+E448  D8                  cld
+E449  8E 94 02            stx N16
+E44C  8C 95 02            sty N16+1
+E44F  A9 00               lda #0
+E451  8D 81 02            sta CEROS
+E454  A2 00               ldx #0
+E456  A0 00       pd1:    ldy #0              ; Y = cifra (restas sucesivas)
+E458  AD 94 02    pd2:    lda N16
+E45B  DD 9F E4            cmp POTL,x
+E45E  AD 95 02            lda N16+1
+E461  FD A3 E4            sbc POTH,x
+E464  90 17               bcc pd3
+E466  AD 94 02            lda N16
+E469  38                  sec
+E46A  FD 9F E4            sbc POTL,x
+E46D  8D 94 02            sta N16
+E470  AD 95 02            lda N16+1
+E473  FD A3 E4            sbc POTH,x
+E476  8D 95 02            sta N16+1
+E479  C8                  iny
+E47A  4C 58 E4            jmp pd2
+E47D  98          pd3:    tya
+E47E  D0 05               bne pd4
+E480  AD 81 02            lda CEROS
+E483  F0 0B               beq pd5
+E485  98          pd4:    tya
+E486  09 30               ora #'0'
+E488  20 C6 E3            jsr putc
+E48B  A9 01               lda #1
+E48D  8D 81 02            sta CEROS
+E490  E8          pd5:    inx
+E491  E0 04               cpx #4
+E493  D0 C1               bne pd1
+E495  AD 94 02            lda N16             ; unidades: siempre se imprimen
+E498  09 30               ora #'0'
+E49A  20 C6 E3            jsr putc
+E49D  28                  plp
+E49E  60                  rts
+E49F  10 E8 64 0A POTL:   .byte <10000, <1000, <100, <10
+E4A3  27 03 00 00 POTH:   .byte >10000, >1000, >100, >10
+E4A7  48          irq:    pha
+E4A8  8A                  txa
+E4A9  48                  pha
+E4AA  BA                  tsx
+E4AB  BD 03 01            lda $0103,x         ; P guardado: bit 4 (B) = 1 si fue BRK
+E4AE  29 10               and #$10
+E4B0  D0 06               bne esbrk
+E4B2  68                  pla
+E4B3  AA                  tax
+E4B4  68                  pla
+E4B5  6C 90 02            jmp (VEC_IRQ)
+E4B8  68          esbrk:  pla
+E4B9  8D 85 02            sta RX
+E4BC  68                  pla
+E4BD  8D 84 02            sta RA
+E4C0  8C 86 02            sty RY
+E4C3  68                  pla
+E4C4  8D 87 02            sta RP
+E4C7  68                  pla                 ; PC guardado = direccion del BRK + 2
+E4C8  38                  sec
+E4C9  E9 02               sbc #2
+E4CB  8D 89 02            sta RPC
+E4CE  68                  pla
+E4CF  E9 00               sbc #0
+E4D1  8D 8A 02            sta RPC+1
+E4D4  BA                  tsx
+E4D5  8E 88 02            stx RS
+E4D8  D8                  cld
+E4D9  A2 3F               ldx #<t_brk
+E4DB  A0 E5               ldy #>t_brk
+E4DD  20 18 E4            jsr puts
+E4E0  AD 8A 02            lda RPC+1
+E4E3  20 F9 E3            jsr prbyte
+E4E6  AD 89 02            lda RPC
+E4E9  20 F9 E3            jsr prbyte
+E4EC  20 EC E3            jsr crlf
+E4EF  20 66 E3            jsr mregs
+E4F2  4C 5A E0            jmp mon
+E4F5  6C 92 02    nmi:    jmp (VEC_NMI)
+E4F8  40                  rti
+E4F9  0D 0A 4D 4F titulo: .byte 13, 10, "MONITOR 6502 UACM v1.0   H = ayuda", 13, 10, 0
+E520  41 3D 00    t_a:    .byte "A=", 0
+E523  20 58 3D 00 t_x:    .byte " X=", 0
+E527  20 59 3D 00 t_y:    .byte " Y=", 0
+E52B  20 53 3D 00 t_s:    .byte " S=", 0
+E52F  20 50 3D 00 t_p:    .byte " P=", 0
+E533  20 20 4E 56 t_nv:   .byte "  NV-BDIZC=", 0
+E53F  0D 0A 42 52 t_brk:  .byte 13, 10, "BRK en ", 0
+E549  43 6F 6D 61 ayuda:  .byte "Comandos (numeros en hexadecimal):", 13, 10
+E56D  20 20 61 61         .byte "  aaaa             muestra 16 bytes desde aaaa", 13, 10
+E59D  20 20 61 61         .byte "  aaaa.bbbb        muestra de aaaa a bbbb (una tecla lo detiene)", 13, 10
+E5DF  20 20 4D 20         .byte "  M aaaa [bbbb]    lo mismo", 13, 10
+E5FC  20 20 61 61         .byte "  aaaa: hh hh ...  escribe bytes desde aaaa", 13, 10
+E629  20 20 3A 20         .byte "  : hh hh ...      sigue en la direccion que sigue a la ultima usada", 13, 10
+E66F  20 20 4C 20         .byte "  L aaaa bbbb hh   llena de aaaa a bbbb con hh", 13, 10
+E69F  20 20 47 20         .byte "  G [aaaa]         ejecuta en aaaa (0300) con JSR. RTS regresa", 13, 10
+E6DF  20 20 52 20         .byte "  R                muestra los registros", 13, 10
+E709  50 72 6F 67         .byte "Programas en 0300-3FFF. Rutinas en FF00 (monitor.inc).", 13, 10, 0
+FF00  4C C6 E3            jmp putc            ; FF00 PUTC
+FF03  4C D3 E3            jmp getc            ; FF03 GETC
+FF06  4C DE E3            jmp tecla           ; FF06 TECLA
+FF09  4C F9 E3            jmp prbyte          ; FF09 PRBYTE
+FF0C  4C EC E3            jmp crlf            ; FF0C CRLF
+FF0F  4C 18 E4            jmp puts            ; FF0F PUTS
+FF12  4C 2E E4            jmp prdec           ; FF12 PRDEC
+FF15  4C 47 E4            jmp prdec16         ; FF15 PRDEC16
+FF18  4C 5A E0            jmp mon             ; FF18 MONITOR
+FFFA  F5 E4 00 E0         .word nmi, inicio, irq
