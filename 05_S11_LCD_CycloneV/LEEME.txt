@@ -1,0 +1,27 @@
+Sesión 11 · LCD 16x2 (HD44780) en modo de 4 bits
+================================================
+
+Tarjeta:      Cyclone V GX Starter Kit (versión AMIBA 2 en A_LCD_AMIBA2)
+Video:        https://youtu.be/Qve-a1Jt7Hk
+Manual:       manual de prácticas v9, Sesión 11
+
+ARCHIVOS
+  (esta carpeta): lcd_ctrl.vhd, lcd_ctrl_tb.vhd, lcd_top.sdc, lcd_top.vhd, sim_lcd.do
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige esta misma carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_lcd.do
+  3. Resultado esperado: el banco revisa la secuencia de inicialización y termina con OK.
+
+SINTETIZAR Y PROGRAMAR (Quartus Prime Lite 18.1, Windows)
+  1. File > Open Project... y elige lcd_top.qpf. El dispositivo, la entidad superior, los
+     archivos y los pines ya vienen en el .qsf; no hay que asignar nada a mano.
+  2. Processing > Start Compilation (2 a 5 minutos).
+  3. Tools > Programmer: Hardware Setup = USB-Blaster, Mode = JTAG, Add File =
+     output_files/lcd_top.sof, marca Program/Configure y Start.
+
+PROBAR EN LA TARJETA
+  LCD en GPIO3 a GPIO8 (RS, E, D4 a D7; R/W a GND; alimentación de 5 V del LCD aparte): muestra el texto de la práctica.
+

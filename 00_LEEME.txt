@@ -1,0 +1,37 @@
+CÓDIGO DE LAS PRÁCTICAS · SISTEMAS ELECTRÓNICOS DIGITALES (manual v9)
+
+Una carpeta por práctica, en el orden del manual. El nombre dice la sesión o el apéndice,
+el tema y la tarjeta. Cada carpeta trae su propio LEEME.txt con los pasos para simular,
+sintetizar, programar y probar. COMO_REPRODUCIR.txt explica las herramientas de cada tarjeta.
+
+Carpeta                                    Tarjeta
+----------------------------------------------------------------------------------------------------
+01_S07_UART_CycloneV                       Cyclone V GX Starter Kit
+02_S08_CODEC_audio_CycloneV                Cyclone V GX Starter Kit
+03_S09_HDMI_video_CycloneV                 Cyclone V GX Starter Kit
+04_S10_SRAM_CycloneV                       Cyclone V GX Starter Kit
+05_S11_LCD_CycloneV                        Cyclone V GX Starter Kit (versión AMIBA 2 en A_LCD_AMIBA2)
+06_S12_Integrador_SRAM_UART_CycloneV       Cyclone V GX Starter Kit
+07_A_LCD_AMIBA2                            AMIBA 2 (Spartan-6 XC6SLX9)
+08_B_Esquematico_Quartus_CycloneV          Cyclone V GX Starter Kit
+09_C_BYOC24_TinyBASIC_AMIBA2               AMIBA 2 (Spartan-6 XC6SLX9)
+10_D_LCD_AMIBA7                            AMIBA 7 (Spartan-7 XC7S25)
+11_E_Contador_segundero_AMIBA7             AMIBA 7 (Spartan-7 XC7S25)
+12_F_Contador_LCD_AMIBA7                   AMIBA 7 (Spartan-7 XC7S25)
+13_G_Semaforo_AMIBA2                       AMIBA 2 (Spartan-6 XC6SLX9)
+14_H_HC11_microprogramado_BASIC_AMIBA7     AMIBA 7 (también trae versión AMIBA 2)
+15_I_SAP1_AMIBA7                           AMIBA 7 (Spartan-7 XC7S25) (también trae proyecto de Quartus para la Cyclone V)
+16_J_SAP2_AMIBA7                           AMIBA 7 (Spartan-7 XC7S25)
+17_K_SAP3_AMIBA7                           AMIBA 7 (Spartan-7 XC7S25)
+18_L_GPU_patron_HDMI_CycloneV              Cyclone V GX Starter Kit
+19_M_Pong_HDMI_CycloneV                    Cyclone V GX Starter Kit
+20_N_Refresco_ASM_DE10-Lite_y_AMIBA7       DE10-Lite (MAX 10) y AMIBA 7
+21_O_Medidor_frecuencia_AMIBA7             AMIBA 7 (Spartan-7 XC7S25)
+22_P_a_X_paquete_comun_AMIBA7              AMIBA 7 (también AMIBA 2, DE10-Lite y Cyclone V GX)
+23_U_extra_contenido_EEPROM                AMIBA 7
+24_W_extra_ROM_hola_AMIBA7                 AMIBA 7
+25_W_extra_W65C816SXB_cargador_Python      W65C816SXB de WDC
+26_W_extra_W65C816SXB_BASIC                W65C816SXB de WDC (Mac o Windows)
+
+Videos: lista «Sistemas Electrónicos Digitales» en YouTube; el enlace de cada práctica está en su LEEME.
+Repositorio: https://github.com/lvaldivial-boop/Sistemas-Electr-nicos-Digitales

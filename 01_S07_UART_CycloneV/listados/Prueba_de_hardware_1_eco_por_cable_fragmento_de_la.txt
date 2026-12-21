@@ -1,0 +1,2 @@
+UART_TX <= UART_RX;      -- eco directo, sin lógica UART
+LEDG(0) <= UART_RX;      -- LED encendido en reposo (línea en '1')

@@ -1,0 +1,27 @@
+Sesión 10 · Controlador y prueba de la SRAM externa
+===================================================
+
+Tarjeta:      Cyclone V GX Starter Kit
+Video:        https://youtu.be/i4fd4BAEfuw
+Manual:       manual de prácticas v9, Sesión 10
+
+ARCHIVOS
+  (esta carpeta): sim_sram.do, sram_ctrl.vhd, sram_ctrl_tb.vhd, sram_test.sdc, sram_test.vhd
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige esta misma carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_sram.do
+  3. Resultado esperado: el banco escribe y lee con el modelo de la SRAM y termina con OK.
+
+SINTETIZAR Y PROGRAMAR (Quartus Prime Lite 18.1, Windows)
+  1. File > Open Project... y elige sram_test.qpf. El dispositivo, la entidad superior, los
+     archivos y los pines ya vienen en el .qsf; no hay que asignar nada a mano.
+  2. Processing > Start Compilation (2 a 5 minutos).
+  3. Tools > Programmer: Hardware Setup = USB-Blaster, Mode = JTAG, Add File =
+     output_files/sram_test.sof, marca Program/Configure y Start.
+
+PROBAR EN LA TARJETA
+  KEY1 inicia la prueba completa; LEDG indica PASA/FALLA. KEY2 escribe y KEY3 lee la dirección de los switches.
+
