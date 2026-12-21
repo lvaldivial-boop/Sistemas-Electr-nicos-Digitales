@@ -1,0 +1,27 @@
+Sesión 12 · Proyecto integrador: prueba de SRAM con reporte por UART
+====================================================================
+
+Tarjeta:      Cyclone V GX Starter Kit
+Video:        https://youtu.be/JFKXlnR-r8A
+Manual:       manual de prácticas v9, Sesión 12
+
+ARCHIVOS
+  (esta carpeta): sim_sistema.do, sram_ctrl.vhd, sram_uart.sdc, sram_uart.vhd, sram_uart_tb.vhd, uart_rx.vhd, uart_tx.vhd
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige esta misma carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_sistema.do
+  3. Resultado esperado: «sram_uart_tb: TODO CORRECTO» (simula unos 75 ms; tarda un minuto).
+
+SINTETIZAR Y PROGRAMAR (Quartus Prime Lite 18.1, Windows)
+  1. File > Open Project... y elige sram_uart.qpf. El dispositivo, la entidad superior, los
+     archivos y los pines ya vienen en el .qsf; no hay que asignar nada a mano.
+  2. Processing > Start Compilation (2 a 5 minutos).
+  3. Tools > Programmer: Hardware Setup = USB-Blaster, Mode = JTAG, Add File =
+     output_files/sram_uart.sof, marca Program/Configure y Start.
+
+PROBAR EN LA TARJETA
+  PuTTY a 115200: KEY0, ? (ayuda), T (PASS: 0 errores y LEDG1), W1F3A,BEEF y R1F3A (R 01F3A = BEEF).
+
