@@ -1,0 +1,20 @@
+                   * ==========================================================================
+                   *  Apéndice B, Ejemplo ilustrativo 1 (Savage & Vázquez) - versión para el monitor
+                   *  Original: ORG $0001, pila en $003F y BRA INI al final.  Aquí se reubica en
+                   *  $0200, los datos pasan de $002D-$002F a $032D-$032F (la página $00 es del
+                   *  monitor) y termina con SWI para ver los registros.
+                   *  Resultado esperado:  SWI ... A=EA      D 0320 ->  032D: B5  032E: EA  032F: 80
+                   * ==========================================================================
+0200                       ORG   $0200
+0200  86 36        INICIO  LDAA  #$36
+0202  C6 7F                LDAB  #$7F
+0204  1B                   ABA                 ; A = $36 + $7F = $B5
+0205  B7 03 2D             STAA  $032D
+0208  BD 02 12             JSR   SUB1          ; A = $6A
+020B  B0 03 2F             SUBA  $032F         ; A = $6A - $80 = $EA
+020E  B7 03 2E             STAA  $032E
+0211  3F                   SWI
+0212  48           SUB1    ASLA
+0213  39                   RTS
+032F                       ORG   $032F
+032F  80                   FCB   $80

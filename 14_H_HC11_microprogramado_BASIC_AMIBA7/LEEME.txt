@@ -1,0 +1,28 @@
+Apéndice H · Computadora microprogramada tipo 68HC11 con BASIC
+==============================================================
+
+Tarjeta:      AMIBA 7 (también trae versión AMIBA 2)
+Video:        https://youtu.be/d3r2SFsua-s
+Manual:       manual de prácticas v9, Apéndice H
+
+ARCHIVOS
+  (esta carpeta): LEEME_paquete.md
+  doc/: microprograma.lst
+  herramientas/: ensamblador.py, isa.py, microcodigo.py, prueba_basic.py, prueba_cuadratica.py, pruebas.py, simulador.py
+  listados/: Listado_H_2_Ejecución_esperada_en_PuTTY.txt, cuadratica.bas
+  programas/: basic.asm, basic.hex, basic.lst, cuadratica.asm, cuadratica.bas, cuadratica.hex, cuadratica.lst, demo_amiba.asm, demo_amiba.hex, demo_amiba.lst, demo_lcd.asm, demo_lcd.hex, demo_lcd.lst, ejemplo_libro1.asm, ejemplo_libro1.hex, ejemplo_libro1.lst, ejemplo_libro2.asm, ejemplo_libro2.hex, ejemplo_libro2.lst, ejemplo_usuario.asm, ejemplo_usuario.hex, ejemplo_usuario.lst, monitor.asm, monitor.hex, monitor.lst, primos.bas, tabla.bas
+  programas/libro/: ap_b_ejemplo1.asm, ap_b_ejemplo1.hex, ap_b_ejemplo1.lst, ap_b_ejemplo2.asm, ap_b_ejemplo2.hex, ap_b_ejemplo2.lst, cap7_dependencias.asm, cap7_dependencias.hex, cap7_dependencias.lst, cap7_interrupciones.asm, cap7_interrupciones.hex, cap7_interrupciones.lst, cap7_salto.asm, cap7_salto.hex, cap7_salto.lst, cap7_secuencia.asm, cap7_secuencia.hex, cap7_secuencia.lst
+  vhdl/: acumulador.vhd, camino_datos.vhd, computadora.vhd, cpu_hc11.vhd, lcd_hd44780.vhd, logica_seleccion.vhd, memoria_externa.vhd, memoria_microprograma.vhd, microprograma_pkg.vhd, programa_pkg.vhd, puertos_es.vhd, registro_contador16.vhd, registro_direcciones.vhd, registro_estados.vhd, registro_instruccion.vhd, sci.vhd, secuenciador.vhd, ucc.vhd, uci.vhd, upa.vhd
+  vhdl/sim/: sim_computadora.do, tb_computadora.vhd
+  vhdl/tarjeta/: amiba2.ucf, antirrebote.vhd, control_reloj.vhd, display7seg.vhd, top_amiba2.vhd
+  vhdl/tarjeta_amiba7/: amiba7.xdc, display4x7seg.vhd, top_amiba7.vhd
+  Los archivos que terminan en _tb y los .do son solo para simular: no se agregan al proyecto.
+
+SINTETIZAR, PROGRAMAR Y PROBAR
+  Sigue LEEME_paquete.md (vhdl/tarjeta_amiba7 para la AMIBA 7, vhdl/tarjeta para la AMIBA 2).
+  Los programas (.asm, .bas, .hex) están en programas/ y las herramientas en Python en herramientas/.
+
+PROBAR EN LA TARJETA
+  PuTTY: el monitor responde y el BASIC corre cuadratica.bas (ver listados/).
+
+Más detalle en el LEEME_paquete / README_paquete de esta carpeta (notas originales del paquete).

@@ -1,0 +1,12 @@
+                   * ==========================================================================
+                   *  Apéndice B, Ejemplo ilustrativo 2 (Savage & Vázquez) - versión para el monitor
+                   *  Multiplica 5 x 7 con MUL (algoritmo de suma y corrimiento de la UPA,
+                   *  sección 5.4.2) e intercambia D con IX.
+                   *  Resultado esperado:  SWI ... X=0023   (D recibe el valor anterior de X)
+                   * ==========================================================================
+0200                       ORG   $0200
+0200  86 05        INICIO  LDAA  #$05
+0202  C6 07                LDAB  #$07
+0204  3D                   MUL                 ; D = $0023
+0205  8F                   XGDX                ; X = $0023
+0206  3F                   SWI

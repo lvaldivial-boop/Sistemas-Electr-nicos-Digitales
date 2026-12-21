@@ -1,0 +1,17 @@
+                   * ==========================================================================
+                   *  Capítulo 7.4-7.5 "Riesgos por dependencias de datos" - adaptado
+                   *  Libro:  ldab #1234 / ldaa #5678 / aba / abx / anda #6011 / oraa #FF00 / staa 1000
+                   *  Aquí se usan los bytes altos de cada dato.  En esta arquitectura secuencial
+                   *  (microprogramada) no hay riesgos: no hacen falta los NOP del libro.
+                   *  Resultado esperado:  SWI ... A=FF B=12 X=0212   y todos los LEDs encendidos
+                   *  (X = $0200 que deja el comando G + B)
+                   * ==========================================================================
+0200                       ORG   $0200
+0200  C6 12        INICIO  LDAB  #$12
+0202  86 56                LDAA  #$56
+0204  1B                   ABA                 ; A = $68  (depende de ldab y ldaa)
+0205  3A                   ABX                 ; X = X + $12 (depende de ldab)
+0206  84 60                ANDA  #$60          ; A = $60  (depende de aba)
+0208  8A FF                ORAA  #$FF          ; A = $FF  (depende de anda)
+020A  B7 10 00             STAA  $1000         ; LEDs     (depende de oraa)
+020D  3F                   SWI

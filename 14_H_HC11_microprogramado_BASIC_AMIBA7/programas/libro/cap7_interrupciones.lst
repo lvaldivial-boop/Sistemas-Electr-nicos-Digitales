@@ -1,0 +1,43 @@
+                   * ==========================================================================
+                   *  Capítulo 7.7 / 6.3.11 "Atención a interrupciones" - práctica con el monitor
+                   *  Instala una rutina de IRQ en el pseudo-vector $0040 y la habilita.
+                   *  Cada vez que mueve el joystick ARRIBA (IRQ) se incrementa el contador:
+                   *  se ve en los LEDs y en PuTTY.  Presione cualquier tecla en PuTTY para
+                   *  regresar al monitor (con SWI, muestra los registros).
+                   * ==========================================================================
+                   UVIRQ   EQU   $0040
+                   OUTSTR  EQU   $0A09
+                   OUTHEX  EQU   $0A0C
+                   CRLF    EQU   $0A0F
+                   PORTA   EQU   $1000
+                   SCSR    EQU   $102E
+                   SCDR    EQU   $102F
+0200                       ORG   $0200
+0200  CE 02 33     INICIO  LDX   #RIRQ
+0203  FF 00 40             STX   UVIRQ
+0206  7F 02 7C             CLR   CUENTA
+0209  7F 02 7D             CLR   MOSTRADO
+020C  CE 02 3D             LDX   #MSJ
+020F  BD 0A 09             JSR   OUTSTR
+0212  0E                   CLI                 ; habilita IRQ
+0213  B6 02 7C     ESPERA  LDAA  CUENTA
+0216  B1 02 7D             CMPA  MOSTRADO
+0219  27 09                BEQ   TECLA
+021B  B7 02 7D             STAA  MOSTRADO      ; hubo interrupción: la reporta
+021E  BD 0A 0C             JSR   OUTHEX
+0221  BD 0A 0F             JSR   CRLF
+0224  B6 10 2E     TECLA   LDAA  SCSR
+0227  84 20                ANDA  #$20          ; ¿llegó una tecla?
+0229  27 E8                BEQ   ESPERA
+022B  B6 10 2F             LDAA  SCDR
+022E  0F                   SEI
+022F  B6 02 7C             LDAA  CUENTA
+0232  3F                   SWI
+0233  7C 02 7C     RIRQ    INC   CUENTA        ; rutina de atención (termina con RTI)
+0236  B6 02 7C             LDAA  CUENTA
+0239  B7 10 00             STAA  PORTA
+023C  3B                   RTI
+023D  4D 75 65 76 61 20 65 6C 20 6A 6F 79 73 74 69 63 6B 20 41 52 52 49 42 41 20 28 49 52 51 29 3B 20 75 6E 61 20 74 65 63 6C 61 20 72 65 67 72 65 73 61 20 61 6C 20 6D 6F 6E 69 74 6F 72 MSJ     FCC   "Mueva el joystick ARRIBA (IRQ); una tecla regresa al monitor"
+0279  0D 0A 00             FCB   $0D,$0A,0
+027C               CUENTA  RMB   1
+027D               MOSTRADO RMB  1

@@ -1,0 +1,22 @@
+                   * ==========================================================================
+                   *  Capítulo 7.6 "Riesgos por saltos" - adaptado
+                   *  Libro: 0x0400 bmi 07 / anda #0013 / orab #FFFF / adda #0010 / ...
+                   *                0x0408 ldaa #1000 / ldab #8080
+                   *  Si el salto se toma, las tres instrucciones intermedias NO se ejecutan.
+                   *  Resultado esperado:  SWI ... A=10 B=80 y LEDs = $80   (se toma el salto)
+                   *  Para ver el caso sin salto cambie LDAA #$F0 por LDAA #$70 (N = 0):
+                   *  entonces se ejecutan ANDA/ORAB/ADDA y queda A=20 B=FF, LEDs = $FF.
+                   * ==========================================================================
+0200                       ORG   $0200
+0200  5F           INICIO  CLRB
+0201  86 F0                LDAA  #$F0          ; N = 1
+0203  2B 0A                BMI   SALTO
+0205  84 13                ANDA  #$13          ; no se ejecutan si el salto se toma
+0207  CA FF                ORAB  #$FF
+0209  8B 10                ADDA  #$10
+020B  F7 10 00             STAB  $1000         ; (sin salto) LEDs = $FF
+020E  3F                   SWI
+020F  86 10        SALTO   LDAA  #$10
+0211  C6 80                LDAB  #$80
+0213  F7 10 00             STAB  $1000         ; (con salto) LEDs = $80
+0216  3F                   SWI

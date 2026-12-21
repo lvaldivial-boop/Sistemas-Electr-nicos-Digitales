@@ -1,0 +1,86 @@
+                   * ==========================================================================
+                   *  demo_amiba.asm  -  Programa de demostración para la tarjeta Amiba 2
+                   *
+                   *   - LEDs (PORTA)          = estado de los switches (PORTC)
+                   *   - Display, 2 dígitos der.(DISPB) = contador que avanza ~4 veces por segundo
+                   *                                       (en modo RÁPIDO)
+                   *   - Display, dígitos 3-4  (DISPH) = número de veces que se presionó IRQ (PB2)
+                   *   - XIRQ (PB3) pone ambos contadores en cero
+                   *   - El contador se incrementa de 1 en 1, o de 10 en 10 si el switch S8 está
+                   *     arriba (usa MUL: incremento = 1 + 9*S8)
+                   * ==========================================================================
+                   PORTA   EQU   $1000         ; salida  -> LEDs
+                   PORTC   EQU   $1003         ; entrada <- switches
+                   DISPB   EQU   $1004         ; salida  -> display (byte bajo)
+                   DISPH   EQU   $1005         ; salida  -> display (byte alto)
+                   
+0000                       ORG   $0000
+0000  8E 03 EF     INICIO  LDS   #$03EF        ; pila debajo de los vectores
+0003  7F 03 00             CLR   CUENTA
+0006  7F 03 01             CLR   NIRQ
+0009  7F 10 04             CLR   DISPB
+000C  7F 10 05             CLR   DISPH
+000F  86 00                LDAA  #$00
+0011  06                   TAP                 ; I = 0 y X = 0 : habilita IRQ y XIRQ
+                   
+0012  B6 10 03     CICLO   LDAA  PORTC         ; switches -> LEDs
+0015  B7 10 00             STAA  PORTA
+0018  44                   LSRA                ; S8 (bit 7) -> bit 0
+0019  44                   LSRA
+001A  44                   LSRA
+001B  44                   LSRA
+001C  44                   LSRA
+001D  44                   LSRA
+001E  44                   LSRA
+001F  C6 09                LDAB  #9
+0021  3D                   MUL                 ; D = S8 * 9
+0022  5C                   INCB                ; B = 1 o 10
+0023  17                   TBA
+0024  BB 03 00             ADDA  CUENTA
+0027  B7 03 00             STAA  CUENTA
+002A  B7 10 04             STAA  DISPB
+002D  C6 0A                LDAB  #10           ; ~10 x 26 ms
+002F  BD 00 34             JSR   RETARDO
+0032  20 DE                BRA   CICLO
+                   
+                   * ---- retardo: B veces un lazo de 65535 vueltas
+0034  3C           RETARDO PSHX
+0035  CE FF FF     RET1    LDX   #$FFFF
+0038  09           RET2    DEX
+0039  26 FD                BNE   RET2
+003B  5A                   DECB
+003C  26 F7                BNE   RET1
+003E  38                   PULX
+003F  39                   RTS
+                   
+                   * ---- interrupción IRQ: cuenta pulsaciones
+0040  7C 03 01     RIRQ    INC   NIRQ
+0043  B6 03 01             LDAA  NIRQ
+0046  B7 10 05             STAA  DISPH
+0049  3B                   RTI
+                   
+                   * ---- interrupción XIRQ: borra contadores
+004A  7F 03 01     RXIRQ   CLR   NIRQ
+004D  7F 03 00             CLR   CUENTA
+0050  7F 10 05             CLR   DISPH
+0053  7F 10 04             CLR   DISPB
+0056  3B                   RTI
+                   
+                   * ---- SWI / opcode ilegal: se queda detenido mostrando $EE
+0057  86 EE        RTRAMPA LDAA  #$EE
+0059  B7 10 05             STAA  DISPH
+005C  B7 10 04             STAA  DISPB
+005F  20 FE        ALTO    BRA   ALTO
+                   
+0300                       ORG   $0300
+0300               CUENTA  RMB   1
+0301               NIRQ    RMB   1
+                   
+                   * ---- vectores (la RAM de 1 KB se refleja en todo el mapa: $FFF2 = $3F2)
+FFF2                       ORG   $FFF2
+FFF2  00 40                FDB   RIRQ          ; $FFF2 IRQ
+FFF4  00 4A                FDB   RXIRQ         ; $FFF4 XIRQ
+FFF6  00 57                FDB   RTRAMPA       ; $FFF6 SWI
+FFF8  00 57                FDB   RTRAMPA       ; $FFF8 opcode ilegal
+FFFE                       ORG   $FFFE
+FFFE  00 00                FDB   INICIO        ; $FFFE RESET

@@ -1,0 +1,60 @@
+## ===========================================================================
+##  amiba2.ucf  -  Restricciones para la tarjeta Amiba 2 (INTESC)
+##  FPGA: XC6SLX9-2FTG256 (Spartan-6), reloj de 50 MHz.
+##  Pines tomados del "Manual de AMIBA 2 Rev C" (INTESC, ago-2021).
+##  >>> VERIFIQUE contra el manual de SU revisión de tarjeta antes de programar.
+## ===========================================================================
+
+## ---- Reloj de 50 MHz
+NET "clk_50mhz"  LOC = "E7" | IOSTANDARD = LVCMOS33;
+NET "clk_50mhz"  TNM_NET = "tnm_clk50";
+TIMESPEC "TS_clk50" = PERIOD "tnm_clk50" 20 ns HIGH 50%;
+
+## ---- Botones (pull-down, '1' al presionar)
+NET "pb<1>"  LOC = "L1" | IOSTANDARD = LVCMOS33;   # PB1 reset
+NET "pb<2>"  LOC = "J1" | IOSTANDARD = LVCMOS33;   # PB2 IRQ
+NET "pb<3>"  LOC = "M2" | IOSTANDARD = LVCMOS33;   # PB3 XIRQ
+NET "pb<4>"  LOC = "J3" | IOSTANDARD = LVCMOS33;   # PB4 modo
+NET "pb<5>"  LOC = "H3" | IOSTANDARD = LVCMOS33;   # PB5 paso
+
+## ---- Switches S1..S8 -> PORTC bits 0..7
+NET "sw<0>"  LOC = "M1" | IOSTANDARD = LVCMOS33;   # S1
+NET "sw<1>"  LOC = "P2" | IOSTANDARD = LVCMOS33;   # S2
+NET "sw<2>"  LOC = "N5" | IOSTANDARD = LVCMOS33;   # S3
+NET "sw<3>"  LOC = "T7" | IOSTANDARD = LVCMOS33;   # S4
+NET "sw<4>"  LOC = "R9" | IOSTANDARD = LVCMOS33;   # S5
+NET "sw<5>"  LOC = "P4" | IOSTANDARD = LVCMOS33;   # S6
+NET "sw<6>"  LOC = "R7" | IOSTANDARD = LVCMOS33;   # S7
+NET "sw<7>"  LOC = "N9" | IOSTANDARD = LVCMOS33;   # S8
+
+## ---- LEDs D1..D8 (se usa el color verde de cada LED RGB) <- PORTA
+##      R / B:  D1 N1/M4  D2 R2/R1  D3 R5/T5  D4 N8/T8
+##              D5 P11/M11 D6 P6/P5 D7 P8/P7  D8 P12/T12
+NET "led<0>" LOC = "P1"  | IOSTANDARD = LVCMOS33;  # D1 G
+NET "led<1>" LOC = "T4"  | IOSTANDARD = LVCMOS33;  # D2 G
+NET "led<2>" LOC = "T6"  | IOSTANDARD = LVCMOS33;  # D3 G
+NET "led<3>" LOC = "T9"  | IOSTANDARD = LVCMOS33;  # D4 G
+NET "led<4>" LOC = "M12" | IOSTANDARD = LVCMOS33;  # D5 G
+NET "led<5>" LOC = "N6"  | IOSTANDARD = LVCMOS33;  # D6 G
+NET "led<6>" LOC = "P9"  | IOSTANDARD = LVCMOS33;  # D7 G
+NET "led<7>" LOC = "N12" | IOSTANDARD = LVCMOS33;  # D8 G
+
+## ---- Display de 7 segmentos (ánodo común): seg = dp g f e d c b a
+NET "seg<0>" LOC = "P16" | IOSTANDARD = LVCMOS33;  # A
+NET "seg<1>" LOC = "P15" | IOSTANDARD = LVCMOS33;  # B
+NET "seg<2>" LOC = "T15" | IOSTANDARD = LVCMOS33;  # C
+NET "seg<3>" LOC = "T14" | IOSTANDARD = LVCMOS33;  # D
+NET "seg<4>" LOC = "T13" | IOSTANDARD = LVCMOS33;  # E
+NET "seg<5>" LOC = "R16" | IOSTANDARD = LVCMOS33;  # F
+NET "seg<6>" LOC = "R15" | IOSTANDARD = LVCMOS33;  # G
+NET "seg<7>" LOC = "R14" | IOSTANDARD = LVCMOS33;  # PD (punto)
+
+## ---- Ánodos DP1..DP8  (an<7> = dígito izquierdo = DP1, supuesto)
+NET "an<7>"  LOC = "E11" | IOSTANDARD = LVCMOS33;  # DP1
+NET "an<6>"  LOC = "D11" | IOSTANDARD = LVCMOS33;  # DP2
+NET "an<5>"  LOC = "C15" | IOSTANDARD = LVCMOS33;  # DP3
+NET "an<4>"  LOC = "E15" | IOSTANDARD = LVCMOS33;  # DP4
+NET "an<3>"  LOC = "D16" | IOSTANDARD = LVCMOS33;  # DP5
+NET "an<2>"  LOC = "E16" | IOSTANDARD = LVCMOS33;  # DP6
+NET "an<1>"  LOC = "F16" | IOSTANDARD = LVCMOS33;  # DP7
+NET "an<0>"  LOC = "G16" | IOSTANDARD = LVCMOS33;  # DP8

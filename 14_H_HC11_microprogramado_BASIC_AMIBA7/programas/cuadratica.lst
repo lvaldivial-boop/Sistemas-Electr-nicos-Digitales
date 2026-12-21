@@ -1,0 +1,664 @@
+                   * ==========================================================================
+                   *  cuadratica.asm  -  Solución de  A*X^2 + B*X + C = 0  "como en BASIC"
+                   *                     (traducción de cuadratica.bas) para cargar con el monitor
+                   *
+                   *   1. python3 ensamblador.py ../programas/cuadratica.asm
+                   *   2. PuTTY:  L  + pegar cuadratica.s19      3. PuTTY:  G 0100
+                   *
+                   *  Pide A, B y C (enteros de -127 a 127, como INPUT), calcula el
+                   *  discriminante y las raíces reales, la raíz doble o las complejas, con 2
+                   *  decimales (redondeadas).  Las raíces también aparecen en el LCD.
+                   *  Al final pregunta "OTRA ECUACION (S/N)?"; con N regresa al monitor (RTS).
+                   *
+                   *  El procesador no tiene punto flotante ni división: se usa aritmética
+                   *  entera de 32 bits y las raíces se calculan en centésimas:
+                   *      100*x = ( -100*B  +/-  RAIZ(D*10000) ) / (2*A)
+                   *  RAIZ es la raíz cuadrada entera (método bit a bit) y la división es por
+                   *  corrimiento y resta, ambas hechas con instrucciones de 8 bits.
+                   * ==========================================================================
+                   OUTCH   EQU   $0A03         ; rutinas del monitor
+                   INCH    EQU   $0A06
+                   CRLF    EQU   $0A0F
+                   LCDCMD  EQU   $0A12
+                   LCDCHR  EQU   $0A15
+                   
+                   * ---- variables
+                   COEFA   EQU   $0800
+                   COEFB   EQU   $0801
+                   COEFC   EQU   $0802
+                   SGN     EQU   $0803
+                   LCDF    EQU   $0804         ; 1 = la salida también va al LCD
+                   CNT     EQU   $0805
+                   NEGF    EQU   $0806
+                   VAL     EQU   $0807
+                   NDIG    EQU   $0808
+                   TMP8    EQU   $0809
+                   SGNA    EQU   $080A
+                   SGND    EQU   $080B
+                   ERRF    EQU   $080C
+                   FRAC    EQU   $080D
+                   PPTR    EQU   $080E         ; 2
+                   DEN     EQU   $0810         ; 2  divisor
+                   DENS    EQU   $0812         ; 2
+                   REM     EQU   $0814         ; 2  residuo
+                   OPB     EQU   $0818         ; 4  segundo operando de 32 bits
+                   D32     EQU   $081C         ; 4  discriminante
+                   RES     EQU   $0820         ; 4  raíz
+                   OP      EQU   $0824         ; 4
+                   ONE     EQU   $0828         ; 4
+                   TMP     EQU   $082C         ; 4
+                   NUM     EQU   $0830         ; 4  numerador / cociente
+                   P32     EQU   $0834         ; 4  -100*B
+                   S32     EQU   $0838         ; 4  RAIZ(|D|*10000)
+                   DIG     EQU   $0840         ; 12 dígitos decimales
+                   
+0100                       ORG   $0100
+                   * ======================================================== programa principal
+0100  7F 08 04     INICIO  CLR   LCDF
+0103  CE 06 4B             LDX   #MTIT                 ; 40 PRINT "SOLUCION ..."
+0106  BD 03 BB             JSR   PSTR
+0109  7F 08 04     OTRA    CLR   LCDF
+010C  CE 06 95             LDX   #MA                   ; 50 INPUT "A";A
+010F  BD 03 20             JSR   INNUM
+0112  B7 08 00             STAA  COEFA
+0115  CE 06 99             LDX   #MB                   ; 60 INPUT "B";B
+0118  BD 03 20             JSR   INNUM
+011B  B7 08 01             STAA  COEFB
+011E  CE 06 9D             LDX   #MC                   ; 70 INPUT "C";C
+0121  BD 03 20             JSR   INNUM
+0124  B7 08 02             STAA  COEFC
+0127  BD 01 4D             JSR   RESUELVE
+012A  7F 08 04             CLR   LCDF
+012D  CE 07 54             LDX   #MOTRA                ; 400 INPUT "OTRA ECUACION (S/N)";R$
+0130  BD 03 BB             JSR   PSTR
+0133  BD 0A 06     OTR1    JSR   INCH
+0136  81 0D                CMPA  #$0D                  ; ignora Enter / salto de línea
+0138  27 F9                BEQ   OTR1
+013A  81 0A                CMPA  #$0A
+013C  27 F5                BEQ   OTR1
+013E  BD 03 AF             JSR   PUTC
+0141  36                   PSHA
+0142  BD 0A 0F             JSR   CRLF
+0145  32                   PULA
+0146  84 DF                ANDA  #$DF                  ; a mayúscula
+0148  81 53                CMPA  #'S'                  ; 410 IF R$="S" THEN 50
+014A  27 BD                BEQ   OTRA
+014C  39                   RTS                         ; 420 END (regresa al monitor)
+                   
+                   * ======================================================== resolver
+014D  7D 08 00     RESUELVE TST  COEFA                 ; 80 IF A=0 THEN 300
+0150  26 03                BNE   CUAD
+0152  7E 02 BD             JMP   LINEAL
+0155  B6 08 01     CUAD    LDAA  COEFB                 ; 90 D = B*B - 4*A*C
+0158  F6 08 01             LDAB  COEFB
+015B  BD 04 A2             JSR   MULS8
+015E  CE 08 1C             LDX   #D32
+0161  BD 04 C3             JSR   SEXT
+0164  B6 08 00             LDAA  COEFA
+0167  F6 08 02             LDAB  COEFC
+016A  BD 04 A2             JSR   MULS8
+016D  CE 08 18             LDX   #OPB
+0170  BD 04 C3             JSR   SEXT
+0173  CE 08 18             LDX   #OPB
+0176  BD 05 75             JSR   ASL32X
+0179  BD 05 75             JSR   ASL32X
+017C  CE 08 1C             LDX   #D32
+017F  BD 05 2C             JSR   SUB32X
+0182  CE 06 C7             LDX   #MDISC                ; 100 PRINT "DISCRIMINANTE =";D
+0185  BD 03 BB             JSR   PSTR
+0188  CE 08 1C             LDX   #D32
+018B  BD 04 45             JSR   PRINTS
+018E  BD 0A 0F             JSR   CRLF
+0191  B6 08 01             LDAA  COEFB                 ; P32 = -100*B
+0194  C6 9C                LDAB  #-100
+0196  BD 04 A2             JSR   MULS8
+0199  CE 08 34             LDX   #P32
+019C  BD 04 C3             JSR   SEXT
+019F  B6 08 00             LDAA  COEFA                 ; DEN = |2*A| ,  SGNA = signo de A
+01A2  7F 08 0A             CLR   SGNA
+01A5  4D                   TSTA
+01A6  2A 04                BPL   R1
+01A8  40                   NEGA
+01A9  7C 08 0A             INC   SGNA
+01AC  16           R1      TAB
+01AD  4F                   CLRA
+01AE  58                   ASLB
+01AF  49                   ROLA
+01B0  FD 08 10             STD   DEN
+01B3  CE 08 1C             LDX   #D32                  ; OP = |D| * 10000
+01B6  BD 04 D3             JSR   TOOPB
+01B9  CE 08 24             LDX   #OP
+01BC  BD 04 E8             JSR   FROMOPB
+01BF  B6 08 1C             LDAA  D32
+01C2  B7 08 0B             STAA  SGND
+01C5  2A 06                BPL   R2
+01C7  CE 08 24             LDX   #OP
+01CA  BD 05 5E             JSR   NEG32X
+01CD  CE 08 24     R2      LDX   #OP
+01D0  BD 05 87             JSR   MUL10X
+01D3  BD 05 87             JSR   MUL10X
+01D6  BD 05 87             JSR   MUL10X
+01D9  BD 05 87             JSR   MUL10X
+01DC  BD 05 CA             JSR   ISQRT                 ; S32 = RAIZ(|D|*10000) = 100*SQR(|D|)
+01DF  CE 08 20             LDX   #RES
+01E2  BD 04 D3             JSR   TOOPB
+01E5  CE 08 38             LDX   #S32
+01E8  BD 04 E8             JSR   FROMOPB
+01EB  7D 08 0B             TST   SGND                  ; 110 IF D<0 THEN 200
+01EE  2B 6E                BMI   COMPLEJ
+01F0  CE 08 1C             LDX   #D32                  ; 120 IF D=0 THEN 170
+01F3  BD 05 06             JSR   TST32X
+01F6  27 51                BEQ   DOBLE
+01F8  CE 06 D8             LDX   #MREAL                ; 130 PRINT "DOS RAICES REALES"
+01FB  BD 03 BB             JSR   PSTR
+01FE  BD 03 08             JSR   ALCD
+0201  CE 07 42             LDX   #MX1                  ; 140 PRINT "X1=";(-B+SQR(D))/(2*A)
+0204  BD 03 BB             JSR   PSTR
+0207  CE 08 34             LDX   #P32
+020A  BD 04 D3             JSR   TOOPB
+020D  CE 08 30             LDX   #NUM
+0210  BD 04 E8             JSR   FROMOPB
+0213  CE 08 38             LDX   #S32
+0216  BD 04 D3             JSR   TOOPB
+0219  CE 08 30             LDX   #NUM
+021C  BD 05 0F             JSR   ADD32X
+021F  BD 03 C6             JSR   DIVPR
+0222  BD 03 18             JSR   LINEA2
+0225  CE 07 46             LDX   #MX2                  ; 150 PRINT "X2=";(-B-SQR(D))/(2*A)
+0228  BD 03 BB             JSR   PSTR
+022B  CE 08 34             LDX   #P32
+022E  BD 04 D3             JSR   TOOPB
+0231  CE 08 30             LDX   #NUM
+0234  BD 04 E8             JSR   FROMOPB
+0237  CE 08 38             LDX   #S32
+023A  BD 04 D3             JSR   TOOPB
+023D  CE 08 30             LDX   #NUM
+0240  BD 05 2C             JSR   SUB32X
+0243  BD 03 C6             JSR   DIVPR
+0246  7E 0A 0F             JMP   CRLF
+0249  CE 06 EC     DOBLE   LDX   #MDOBLE               ; 170 PRINT "RAIZ DOBLE"
+024C  BD 03 BB             JSR   PSTR
+024F  BD 03 08             JSR   ALCD
+0252  CE 07 4A             LDX   #MX12                 ; 180 PRINT "X1=X2=";-B/(2*A)
+0255  BD 03 BB             JSR   PSTR
+0258  BD 02 8F             JSR   PRRE
+025B  7E 0A 0F             JMP   CRLF
+025E  CE 06 F9     COMPLEJ LDX   #MCOMP                ; 200 PRINT "RAICES COMPLEJAS"
+0261  BD 03 BB             JSR   PSTR
+0264  BD 03 08             JSR   ALCD
+0267  CE 07 42             LDX   #MX1                  ; 230 PRINT "X1=";R;"+";I;"i"
+026A  BD 03 BB             JSR   PSTR
+026D  BD 02 8F             JSR   PRRE
+0270  86 2B                LDAA  #'+'
+0272  BD 03 AF             JSR   PUTC
+0275  BD 02 9E             JSR   PRIM
+0278  BD 03 18             JSR   LINEA2
+027B  CE 07 46             LDX   #MX2                  ; 240 PRINT "X2=";R;"-";I;"i"
+027E  BD 03 BB             JSR   PSTR
+0281  BD 02 8F             JSR   PRRE
+0284  86 2D                LDAA  #'-'
+0286  BD 03 AF             JSR   PUTC
+0289  BD 02 9E             JSR   PRIM
+028C  7E 0A 0F             JMP   CRLF
+                   
+028F  CE 08 34     PRRE    LDX   #P32                  ; 210 R = -B/(2*A)
+0292  BD 04 D3             JSR   TOOPB
+0295  CE 08 30             LDX   #NUM
+0298  BD 04 E8             JSR   FROMOPB
+029B  7E 03 C6             JMP   DIVPR
+029E  CE 08 38     PRIM    LDX   #S32                  ; 220 I = SQR(-D)/ABS(2*A)
+02A1  BD 04 D3             JSR   TOOPB
+02A4  CE 08 30             LDX   #NUM
+02A7  BD 04 E8             JSR   FROMOPB
+02AA  B6 08 0A             LDAA  SGNA
+02AD  36                   PSHA
+02AE  7F 08 0A             CLR   SGNA
+02B1  BD 03 C6             JSR   DIVPR
+02B4  32                   PULA
+02B5  B7 08 0A             STAA  SGNA
+02B8  86 69                LDAA  #'i'
+02BA  7E 03 AF             JMP   PUTC
+                   
+02BD  CE 07 0C     LINEAL  LDX   #MLIN                 ; 300 PRINT "ECUACION LINEAL"
+02C0  BD 03 BB             JSR   PSTR
+02C3  7D 08 01             TST   COEFB                 ; 310 IF B<>0 THEN PRINT "X=";-C/B
+02C6  26 11                BNE   LIN1
+02C8  7D 08 02             TST   COEFC
+02CB  26 06                BNE   LIN0
+02CD  CE 07 1E             LDX   #MTODO                ; 320 PRINT "TODO X ES SOLUCION"
+02D0  7E 03 BB             JMP   PSTR
+02D3  CE 07 33     LIN0    LDX   #MNADA                ; 330 PRINT "SIN SOLUCION"
+02D6  7E 03 BB             JMP   PSTR
+02D9  B6 08 02     LIN1    LDAA  COEFC                 ; NUM = -100*C ,  DEN = |B|
+02DC  C6 9C                LDAB  #-100
+02DE  BD 04 A2             JSR   MULS8
+02E1  CE 08 30             LDX   #NUM
+02E4  BD 04 C3             JSR   SEXT
+02E7  B6 08 01             LDAA  COEFB
+02EA  7F 08 0A             CLR   SGNA
+02ED  4D                   TSTA
+02EE  2A 04                BPL   L2
+02F0  40                   NEGA
+02F1  7C 08 0A             INC   SGNA
+02F4  16           L2      TAB
+02F5  4F                   CLRA
+02F6  FD 08 10             STD   DEN
+02F9  BD 03 08             JSR   ALCD
+02FC  CE 07 51             LDX   #MXL
+02FF  BD 03 BB             JSR   PSTR
+0302  BD 03 C6             JSR   DIVPR
+0305  7E 0A 0F             JMP   CRLF
+                   
+0308  86 01        ALCD    LDAA  #$01                  ; activa la copia al LCD (línea 1)
+030A  BD 0A 12             JSR   LCDCMD
+030D  86 80                LDAA  #$80
+030F  BD 0A 12             JSR   LCDCMD
+0312  86 01                LDAA  #1
+0314  B7 08 04             STAA  LCDF
+0317  39                   RTS
+0318  BD 0A 0F     LINEA2  JSR   CRLF                  ; salto de línea en PuTTY y en el LCD
+031B  86 C0                LDAA  #$C0
+031D  7E 0A 12             JMP   LCDCMD
+                   
+                   * ======================================================== INPUT de un entero
+0320  FF 08 0E     INNUM   STX   PPTR                  ; X -> pregunta.  Regresa A = valor
+0323  FE 08 0E     IN0     LDX   PPTR
+0326  BD 03 BB             JSR   PSTR
+0329  7F 08 07             CLR   VAL
+032C  7F 08 06             CLR   NEGF
+032F  7F 08 08             CLR   NDIG
+0332  7F 08 0C             CLR   ERRF
+0335  BD 0A 06     IN1     JSR   INCH
+0338  81 0D                CMPA  #$0D
+033A  27 53                BEQ   INFIN
+033C  81 7F                CMPA  #$7F                  ; retroceso: vuelve a preguntar
+033E  27 49                BEQ   INBS
+0340  81 08                CMPA  #$08
+0342  27 45                BEQ   INBS
+0344  81 2D                CMPA  #'-'
+0346  26 12                BNE   IN2
+0348  BD 03 AF             JSR   PUTC
+034B  7D 08 08             TST   NDIG
+034E  26 34                BNE   INMAL
+0350  7D 08 06             TST   NEGF
+0353  26 2F                BNE   INMAL
+0355  7C 08 06             INC   NEGF
+0358  20 DB                BRA   IN1
+035A  81 30        IN2     CMPA  #'0'
+035C  25 D7                BCS   IN1                   ; ignora lo que no es dígito
+035E  81 3A                CMPA  #'9'+1
+0360  24 D3                BCC   IN1
+0362  BD 03 AF             JSR   PUTC
+0365  80 30                SUBA  #'0'
+0367  B7 08 09             STAA  TMP8
+036A  B6 08 07             LDAA  VAL                   ; VAL = VAL*10 + dígito
+036D  C6 0A                LDAB  #10
+036F  3D                   MUL
+0370  FB 08 09             ADDB  TMP8
+0373  89 00                ADCA  #0
+0375  4D                   TSTA
+0376  26 0C                BNE   INMAL
+0378  C1 80                CMPB  #128
+037A  24 08                BCC   INMAL
+037C  F7 08 07             STAB  VAL
+037F  7C 08 08             INC   NDIG
+0382  20 B1                BRA   IN1
+0384  7C 08 0C     INMAL   INC   ERRF
+0387  20 AC                BRA   IN1
+0389  BD 0A 0F     INBS    JSR   CRLF
+038C  7E 03 23             JMP   IN0
+038F  BD 0A 0F     INFIN   JSR   CRLF
+0392  7D 08 0C             TST   ERRF
+0395  26 0F                BNE   INERR
+0397  7D 08 08             TST   NDIG
+039A  27 0A                BEQ   INERR
+039C  B6 08 07             LDAA  VAL
+039F  7D 08 06             TST   NEGF
+03A2  27 01                BEQ   IN9
+03A4  40                   NEGA
+03A5  39           IN9     RTS
+03A6  CE 06 A1     INERR   LDX   #MRANGO               ; como el "?REDO FROM START" de BASIC
+03A9  BD 03 BB             JSR   PSTR
+03AC  7E 03 23             JMP   IN0
+                   
+                   * ======================================================== salida
+03AF  BD 0A 03     PUTC    JSR   OUTCH                 ; A -> PuTTY (y LCD si LCDF=1)
+03B2  7D 08 04             TST   LCDF
+03B5  27 03                BEQ   PC9
+03B7  BD 0A 15             JSR   LCDCHR
+03BA  39           PC9     RTS
+03BB  A6 00        PSTR    LDAA  0,X                   ; X -> cadena terminada en 0
+03BD  27 06                BEQ   PS9
+03BF  BD 03 AF             JSR   PUTC
+03C2  08                   INX
+03C3  20 F6                BRA   PSTR
+03C5  39           PS9     RTS
+                   
+                   * ---- DIVPR: imprime NUM/(DEN con signo SGNA) en centésimas: [-]nnn.dd
+03C6  7F 08 06     DIVPR   CLR   NEGF
+03C9  B6 08 30             LDAA  NUM
+03CC  2A 09                BPL   DP1
+03CE  7C 08 06             INC   NEGF
+03D1  CE 08 30             LDX   #NUM
+03D4  BD 05 5E             JSR   NEG32X
+03D7  B6 08 0A     DP1     LDAA  SGNA
+03DA  B8 08 06             EORA  NEGF
+03DD  B7 08 06             STAA  NEGF
+03E0  CE 08 18             LDX   #OPB                  ; redondeo: NUM += DEN/2
+03E3  BD 04 FD             JSR   CLR32X
+03E6  FC 08 10             LDD   DEN
+03E9  44                   LSRA
+03EA  56                   RORB
+03EB  FD 08 1A             STD   OPB+2
+03EE  CE 08 30             LDX   #NUM
+03F1  BD 05 0F             JSR   ADD32X
+03F4  BD 05 96             JSR   DIV32                 ; NUM = centésimas
+03F7  CE 08 30             LDX   #NUM
+03FA  BD 05 06             JSR   TST32X
+03FD  27 0A                BEQ   DP2
+03FF  7D 08 06             TST   NEGF
+0402  27 05                BEQ   DP2
+0404  86 2D                LDAA  #'-'
+0406  BD 03 AF             JSR   PUTC
+0409  FC 08 10     DP2     LDD   DEN                   ; entero = NUM/100 , FRAC = residuo
+040C  FD 08 12             STD   DENS
+040F  CC 00 64             LDD   #100
+0412  FD 08 10             STD   DEN
+0415  BD 05 96             JSR   DIV32
+0418  B6 08 15             LDAA  REM+1
+041B  B7 08 0D             STAA  FRAC
+041E  FC 08 12             LDD   DENS
+0421  FD 08 10             STD   DEN
+0424  BD 04 5E             JSR   PRNUM
+0427  86 2E                LDAA  #'.'
+0429  BD 03 AF             JSR   PUTC
+042C  B6 08 0D             LDAA  FRAC
+042F  C6 30                LDAB  #'0'                  ; dos dígitos de FRAC
+0431  81 0A        P2D1    CMPA  #10
+0433  25 05                BCS   P2D2
+0435  80 0A                SUBA  #10
+0437  5C                   INCB
+0438  20 F7                BRA   P2D1
+043A  36           P2D2    PSHA
+043B  17                   TBA
+043C  BD 03 AF             JSR   PUTC
+043F  32                   PULA
+0440  8B 30                ADDA  #'0'
+0442  7E 03 AF             JMP   PUTC
+                   
+                   * ---- PRINTS: entero con signo de 32 bits en (X)
+0445  BD 04 D3     PRINTS  JSR   TOOPB
+0448  CE 08 30             LDX   #NUM
+044B  BD 04 E8             JSR   FROMOPB
+044E  B6 08 30             LDAA  NUM
+0451  2A 0B                BPL   PRNUM
+0453  86 2D                LDAA  #'-'
+0455  BD 03 AF             JSR   PUTC
+0458  CE 08 30             LDX   #NUM
+045B  BD 05 5E             JSR   NEG32X
+                   * ---- PRNUM: NUM (sin signo) en decimal
+045E  FC 08 10     PRNUM   LDD   DEN
+0461  37                   PSHB
+0462  36                   PSHA
+0463  CC 00 0A             LDD   #10
+0466  FD 08 10             STD   DEN
+0469  7F 08 08             CLR   NDIG
+046C  BD 05 96     PN1     JSR   DIV32
+046F  B6 08 15             LDAA  REM+1
+0472  F6 08 08             LDAB  NDIG
+0475  CE 08 40             LDX   #DIG
+0478  3A                   ABX
+0479  A7 00                STAA  0,X
+047B  7C 08 08             INC   NDIG
+047E  CE 08 30             LDX   #NUM
+0481  BD 05 06             JSR   TST32X
+0484  26 E6                BNE   PN1
+0486  7A 08 08     PN2     DEC   NDIG
+0489  F6 08 08             LDAB  NDIG
+048C  CE 08 40             LDX   #DIG
+048F  3A                   ABX
+0490  A6 00                LDAA  0,X
+0492  8B 30                ADDA  #'0'
+0494  BD 03 AF             JSR   PUTC
+0497  7D 08 08             TST   NDIG
+049A  26 EA                BNE   PN2
+049C  32                   PULA
+049D  33                   PULB
+049E  FD 08 10             STD   DEN
+04A1  39                   RTS
+                   
+                   * ======================================================== aritmética
+                   * ---- MULS8: A * B con signo -> D (16 bits con signo)
+04A2  7F 08 03     MULS8   CLR   SGN
+04A5  4D                   TSTA
+04A6  2A 04                BPL   MS1
+04A8  40                   NEGA
+04A9  7C 08 03             INC   SGN
+04AC  5D           MS1     TSTB
+04AD  2A 04                BPL   MS2
+04AF  50                   NEGB
+04B0  7C 08 03             INC   SGN
+04B3  3D           MS2     MUL
+04B4  37                   PSHB
+04B5  F6 08 03             LDAB  SGN
+04B8  54                   LSRB                        ; C = bit 0 de SGN
+04B9  33                   PULB
+04BA  24 06                BCC   MS9
+04BC  43                   COMA                        ; D = -D
+04BD  53                   COMB
+04BE  CB 01                ADDB  #1
+04C0  89 00                ADCA  #0
+04C2  39           MS9     RTS
+                   
+                   * ---- SEXT: D (16 bits con signo) -> 32 bits en (X)
+04C3  A7 02        SEXT    STAA  2,X
+04C5  E7 03                STAB  3,X
+04C7  6F 00                CLR   0,X
+04C9  6F 01                CLR   1,X
+04CB  4D                   TSTA
+04CC  2A 04                BPL   SX9
+04CE  63 00                COM   0,X
+04D0  63 01                COM   1,X
+04D2  39           SX9     RTS
+                   
+                   * ---- operaciones de 32 bits sobre (X); el segundo operando está en OPB
+04D3  A6 00        TOOPB   LDAA  0,X                   ; OPB <- (X)
+04D5  B7 08 18             STAA  OPB
+04D8  A6 01                LDAA  1,X
+04DA  B7 08 19             STAA  OPB+1
+04DD  A6 02                LDAA  2,X
+04DF  B7 08 1A             STAA  OPB+2
+04E2  A6 03                LDAA  3,X
+04E4  B7 08 1B             STAA  OPB+3
+04E7  39                   RTS
+04E8  B6 08 18     FROMOPB LDAA  OPB                   ; (X) <- OPB
+04EB  A7 00                STAA  0,X
+04ED  B6 08 19             LDAA  OPB+1
+04F0  A7 01                STAA  1,X
+04F2  B6 08 1A             LDAA  OPB+2
+04F5  A7 02                STAA  2,X
+04F7  B6 08 1B             LDAA  OPB+3
+04FA  A7 03                STAA  3,X
+04FC  39                   RTS
+04FD  6F 00        CLR32X  CLR   0,X
+04FF  6F 01                CLR   1,X
+0501  6F 02                CLR   2,X
+0503  6F 03                CLR   3,X
+0505  39                   RTS
+0506  A6 00        TST32X  LDAA  0,X                   ; Z = 1 si (X) = 0
+0508  AA 01                ORAA  1,X
+050A  AA 02                ORAA  2,X
+050C  AA 03                ORAA  3,X
+050E  39                   RTS
+050F  A6 03        ADD32X  LDAA  3,X                   ; (X) <- (X) + OPB
+0511  BB 08 1B             ADDA  OPB+3
+0514  A7 03                STAA  3,X
+0516  A6 02                LDAA  2,X
+0518  B9 08 1A             ADCA  OPB+2
+051B  A7 02                STAA  2,X
+051D  A6 01                LDAA  1,X
+051F  B9 08 19             ADCA  OPB+1
+0522  A7 01                STAA  1,X
+0524  A6 00                LDAA  0,X
+0526  B9 08 18             ADCA  OPB
+0529  A7 00                STAA  0,X
+052B  39                   RTS
+052C  A6 03        SUB32X  LDAA  3,X                   ; (X) <- (X) - OPB
+052E  B0 08 1B             SUBA  OPB+3
+0531  A7 03                STAA  3,X
+0533  A6 02                LDAA  2,X
+0535  B2 08 1A             SBCA  OPB+2
+0538  A7 02                STAA  2,X
+053A  A6 01                LDAA  1,X
+053C  B2 08 19             SBCA  OPB+1
+053F  A7 01                STAA  1,X
+0541  A6 00                LDAA  0,X
+0543  B2 08 18             SBCA  OPB
+0546  A7 00                STAA  0,X
+0548  39                   RTS
+0549  A6 03        CMP32X  LDAA  3,X                   ; C = 1 si (X) < OPB (sin signo)
+054B  B0 08 1B             SUBA  OPB+3
+054E  A6 02                LDAA  2,X
+0550  B2 08 1A             SBCA  OPB+2
+0553  A6 01                LDAA  1,X
+0555  B2 08 19             SBCA  OPB+1
+0558  A6 00                LDAA  0,X
+055A  B2 08 18             SBCA  OPB
+055D  39                   RTS
+055E  63 00        NEG32X  COM   0,X                   ; (X) <- -(X)
+0560  63 01                COM   1,X
+0562  63 02                COM   2,X
+0564  63 03                COM   3,X
+0566  6C 03                INC   3,X
+0568  26 0A                BNE   NG9
+056A  6C 02                INC   2,X
+056C  26 06                BNE   NG9
+056E  6C 01                INC   1,X
+0570  26 02                BNE   NG9
+0572  6C 00                INC   0,X
+0574  39           NG9     RTS
+0575  68 03        ASL32X  ASL   3,X                   ; (X) <- (X) * 2
+0577  69 02                ROL   2,X
+0579  69 01                ROL   1,X
+057B  69 00                ROL   0,X
+057D  39                   RTS
+057E  64 00        LSR32X  LSR   0,X                   ; (X) <- (X) / 2
+0580  66 01                ROR   1,X
+0582  66 02                ROR   2,X
+0584  66 03                ROR   3,X
+0586  39                   RTS
+0587  BD 04 D3     MUL10X  JSR   TOOPB                 ; (X) <- (X) * 10 = (4V + V) * 2
+058A  BD 05 75             JSR   ASL32X
+058D  BD 05 75             JSR   ASL32X
+0590  BD 05 0F             JSR   ADD32X
+0593  7E 05 75             JMP   ASL32X
+                   
+                   * ---- DIV32: NUM <- NUM / DEN , REM <- residuo  (corrimiento y resta)
+0596  7F 08 14     DIV32   CLR   REM
+0599  7F 08 15             CLR   REM+1
+059C  86 20                LDAA  #32
+059E  B7 08 05             STAA  CNT
+05A1  CE 08 30     DV1     LDX   #NUM
+05A4  BD 05 75             JSR   ASL32X
+05A7  79 08 15             ROL   REM+1
+05AA  79 08 14             ROL   REM
+05AD  F6 08 15             LDAB  REM+1
+05B0  F0 08 11             SUBB  DEN+1
+05B3  B6 08 14             LDAA  REM
+05B6  B2 08 10             SBCA  DEN
+05B9  25 09                BCS   DV2
+05BB  B7 08 14             STAA  REM
+05BE  F7 08 15             STAB  REM+1
+05C1  7C 08 33             INC   NUM+3
+05C4  7A 08 05     DV2     DEC   CNT
+05C7  26 D8                BNE   DV1
+05C9  39                   RTS
+                   
+                   * ---- ISQRT: RES <- parte entera de RAIZ(OP)   (método bit a bit)
+05CA  CE 08 20     ISQRT   LDX   #RES
+05CD  BD 04 FD             JSR   CLR32X
+05D0  CE 08 28             LDX   #ONE
+05D3  BD 04 FD             JSR   CLR32X
+05D6  86 40                LDAA  #$40                  ; ONE = 2^30
+05D8  B7 08 28             STAA  ONE
+05DB  CE 08 28     IQ1     LDX   #ONE                  ; mientras ONE > OP: ONE = ONE/4
+05DE  BD 04 D3             JSR   TOOPB
+05E1  CE 08 24             LDX   #OP
+05E4  BD 05 49             JSR   CMP32X
+05E7  24 0B                BCC   IQ2
+05E9  CE 08 28             LDX   #ONE
+05EC  BD 05 7E             JSR   LSR32X
+05EF  BD 05 7E             JSR   LSR32X
+05F2  20 E7                BRA   IQ1
+05F4  CE 08 28     IQ2     LDX   #ONE                  ; mientras ONE <> 0
+05F7  BD 05 06             JSR   TST32X
+05FA  27 4E                BEQ   IQ9
+05FC  CE 08 20             LDX   #RES                  ; TMP = RES + ONE
+05FF  BD 04 D3             JSR   TOOPB
+0602  CE 08 2C             LDX   #TMP
+0605  BD 04 E8             JSR   FROMOPB
+0608  CE 08 28             LDX   #ONE
+060B  BD 04 D3             JSR   TOOPB
+060E  CE 08 2C             LDX   #TMP
+0611  BD 05 0F             JSR   ADD32X
+0614  CE 08 2C             LDX   #TMP                  ; si OP >= TMP
+0617  BD 04 D3             JSR   TOOPB
+061A  CE 08 24             LDX   #OP
+061D  BD 05 49             JSR   CMP32X
+0620  25 17                BCS   IQ3
+0622  BD 05 2C             JSR   SUB32X                ;   OP = OP - TMP
+0625  CE 08 20             LDX   #RES                  ;   RES = RES/2 + ONE
+0628  BD 05 7E             JSR   LSR32X
+062B  CE 08 28             LDX   #ONE
+062E  BD 04 D3             JSR   TOOPB
+0631  CE 08 20             LDX   #RES
+0634  BD 05 0F             JSR   ADD32X
+0637  20 06                BRA   IQ4
+0639  CE 08 20     IQ3     LDX   #RES                  ; si no: RES = RES/2
+063C  BD 05 7E             JSR   LSR32X
+063F  CE 08 28     IQ4     LDX   #ONE                  ; ONE = ONE/4
+0642  BD 05 7E             JSR   LSR32X
+0645  BD 05 7E             JSR   LSR32X
+0648  20 AA                BRA   IQ2
+064A  39           IQ9     RTS
+                   
+                   * ======================================================== textos
+064B  0D 0A        MTIT    FCB   $0D,$0A
+064D  53 4F 4C 55 43 49 4F 4E 20 44 45 20 41 2A 58 5E 32 20 2B 20 42 2A 58 20 2B 20 43 20 3D 20 30         FCC   "SOLUCION DE A*X^2 + B*X + C = 0"
+066C  0D 0A                FCB   $0D,$0A
+066E  28 63 6F 65 66 69 63 69 65 6E 74 65 73 20 65 6E 74 65 72 6F 73 20 64 65 20 2D 31 32 37 20 61 20 31 32 37 29         FCC   "(coeficientes enteros de -127 a 127)"
+0692  0D 0A 00             FCB   $0D,$0A,0
+0695  41 3F 20     MA      FCC   "A? "
+0698  00                   FCB   0
+0699  42 3F 20     MB      FCC   "B? "
+069C  00                   FCB   0
+069D  43 3F 20     MC      FCC   "C? "
+06A0  00                   FCB   0
+06A1  3F 46 55 45 52 41 20 44 45 20 52 41 4E 47 4F 20 28 2D 31 32 37 2E 2E 31 32 37 29 2C 20 52 45 50 49 54 41 MRANGO  FCC   "?FUERA DE RANGO (-127..127), REPITA"
+06C4  0D 0A 00             FCB   $0D,$0A,0
+06C7  44 49 53 43 52 49 4D 49 4E 41 4E 54 45 20 3D 20 MDISC   FCC   "DISCRIMINANTE = "
+06D7  00                   FCB   0
+06D8  44 4F 53 20 52 41 49 43 45 53 20 52 45 41 4C 45 53 MREAL   FCC   "DOS RAICES REALES"
+06E9  0D 0A 00             FCB   $0D,$0A,0
+06EC  52 41 49 5A 20 44 4F 42 4C 45 MDOBLE  FCC   "RAIZ DOBLE"
+06F6  0D 0A 00             FCB   $0D,$0A,0
+06F9  52 41 49 43 45 53 20 43 4F 4D 50 4C 45 4A 41 53 MCOMP   FCC   "RAICES COMPLEJAS"
+0709  0D 0A 00             FCB   $0D,$0A,0
+070C  45 43 55 41 43 49 4F 4E 20 4C 49 4E 45 41 4C MLIN    FCC   "ECUACION LINEAL"
+071B  0D 0A 00             FCB   $0D,$0A,0
+071E  54 4F 44 4F 20 58 20 45 53 20 53 4F 4C 55 43 49 4F 4E MTODO   FCC   "TODO X ES SOLUCION"
+0730  0D 0A 00             FCB   $0D,$0A,0
+0733  53 49 4E 20 53 4F 4C 55 43 49 4F 4E MNADA   FCC   "SIN SOLUCION"
+073F  0D 0A 00             FCB   $0D,$0A,0
+0742  58 31 3D     MX1     FCC   "X1="
+0745  00                   FCB   0
+0746  58 32 3D     MX2     FCC   "X2="
+0749  00                   FCB   0
+074A  58 31 3D 58 32 3D MX12    FCC   "X1=X2="
+0750  00                   FCB   0
+0751  58 3D        MXL     FCC   "X="
+0753  00                   FCB   0
+0754  0D 0A        MOTRA   FCB   $0D,$0A
+0756  4F 54 52 41 20 45 43 55 41 43 49 4F 4E 20 28 53 2F 4E 29 3F 20         FCC   "OTRA ECUACION (S/N)? "
+076B  00                   FCB   0
+                   FINPROG EQU   *
