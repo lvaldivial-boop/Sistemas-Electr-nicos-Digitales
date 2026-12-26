@@ -1,0 +1,9 @@
+Z.1 CACHE DE MAPEO DIRECTO
+Archivos: mem_lenta.vhd (memoria de 1 KB con latencia LAT), cache_dm.vhd (16 lineas de 4 bytes),
+gen_trazas.vhd (4 patrones de 256 lecturas), sistema_cache.vhd (une todo y cuenta),
+cache_top.vhd (tarjeta), tb_cache.vhd y sim_cache.do (simulacion).
+Simulacion: do sim_cache.do  ->  "TODO CORRECTO".
+Tarjeta: SW[1..0] patron, SW[3..2] que se muestra (00 aciertos, 01 fallos, 10 tasa %, 11 ciclos/16).
+Oprimir y soltar KEY[0] para correr. LEDG[0] = termino.
+Valores esperados con LAT = 8: patron 00 -> 192 aciertos, 64 fallos, 1152 ciclos, 75 %;
+01 -> 240, 16, 672, 93 %; 10 -> 0, 256, 3072, 0 %; 11 -> 192, 64, 1152, 75 %.
