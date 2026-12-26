@@ -1,0 +1,8 @@
+Z.2 MEMORIA VIRTUAL CON TLB
+Archivos: memoria_virtual.vhd (tabla de paginas, TLB de 2 entradas, 4 marcos, disco con latencia),
+gen_vm.vhd (4 patrones), sistema_vm.vhd (contadores), vm_top.vhd (tarjeta), tb_vm.vhd, sim_vm.do.
+Simulacion: do sim_vm.do  ->  "TODO CORRECTO".
+Tarjeta: SW[1..0] patron; SW[3..2] = 00 aciertos de TLB, 01 fallos de TLB, 10 fallos de pagina,
+11 ciclos/64. KEY[0] corre. LEDG[0] = termino.
+Valores esperados con LAT = 40 (aciertos TLB, fallos TLB, fallos de pagina, ciclos):
+00 -> 252, 4, 4, 1968;  01 -> 224, 32, 32, 10368;  10 -> 240, 16, 3, 1681;  11 -> 0, 256, 3, 1921.
