@@ -1,7 +1,0 @@
-Resultado de referencia del banco de pruebas, obtenido con un modelo ciclo a ciclo
-que reproduce los procesos del VHDL (ver Apendice Z del manual). En ModelSim o en
-el simulador de Vivado deben aparecer los mismos mensajes.
-
-# ** Note: Refresco '1': bytes erroneos 0, filas refrescadas 76
-# ** Note: Refresco '0': bytes erroneos 256, filas refrescadas 0
-# ** Note: TODO CORRECTO: con refresco no se pierde nada y sin refresco se pierde toda la memoria
