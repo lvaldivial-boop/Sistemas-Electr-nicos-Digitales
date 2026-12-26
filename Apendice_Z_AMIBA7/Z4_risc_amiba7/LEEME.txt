@@ -1,0 +1,26 @@
+Z.4 RISC FRENTE A CISC: PROCESADOR DE UN CICLO - AMIBA 7 con LCD 16x2
+Pasos generales: ver 00_INSTRUCCIONES_AMIBA7.txt
+  cd <esta carpeta>   ;   source create_project.tcl   ;   source simular.tcl
+  source generar_bitstream.tcl   ;   programar el .bit con INTegra o el Hardware Manager
+
+SIMULACION (tb_risc, 1 us)
+  Debe imprimir lo mismo que resultado_simulacion.txt y terminar con TODO CORRECTO.
+
+CONTROLES
+  PB1 (pb0)          reinicio (mientras se oprime)
+  SW3 (sw5)          1 = paso a paso: cada pulsacion de PB2 ejecuta una instruccion
+                     0 = corre a 50 MHz
+  PB2 (pb1)          una instruccion en paso a paso
+  SW4 (sw4)          1 = display muestra los ciclos
+  SW5 (sw3)          1 = display muestra M[20]
+  SW6, SW7, SW8      registro r0..r7 que muestra el display (sw2..0)
+  SW1 (sw7)          1 = hexadecimal
+  LED1..LED8         contador de programa en binario
+  Punto del digito derecho = HALT
+
+LO QUE DEBE MOSTRAR LA LCD
+  Al encender:   PC:000 IR:4210    M20:000 CIC:0000
+  Al terminar:   PC:010 IR:F000 H  M20:074 CIC:0028
+  En paso a paso la linea 1 avanza: PC:001 IR:4404, PC:002 IR:4600, PC:003 IR:5840 ...
+  Para otro programa: edite src/programa_pkg.vhd y en sim/tb_risc.vhd las constantes
+  E_RES y E_CYC; simule antes de generar el .bit.
