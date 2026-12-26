@@ -1,0 +1,8 @@
+Z.3 RAM DINAMICA CON REFRESCO
+Archivos: dram_modelo.vhd (DRAM de 256 x 8 con RAS/CAS y retencion T_RET),
+controlador_dram.vhd (acceso de 5 ciclos y refresco solo con RAS cada T_REF),
+prueba_dram.vhd (escribe, espera, lee y cuenta errores), dram_top.vhd (tarjeta), tb_dram.vhd, sim_dram.do.
+Simulacion (T_RET 2000, T_REF 100, espera 5000): con refresco 0 errores, sin refresco 256.
+Tarjeta (T_RET 1 s, T_REF 40 ms, espera 3 s): SW[0] = 1 refresco encendido; SW[1] = 0 muestra
+errores (todos los LED = 255 o mas), SW[1] = 1 muestra filas refrescadas. KEY[0] corre; LEDG[0] = termino.
+La DRAM es un modelo dentro del FPGA: la tarjeta no trae DRAM accesible para esta practica.
