@@ -1,0 +1,20 @@
+APENDICE Z. PRACTICAS COMPLEMENTARIAS (manual de practicas de Sistemas Electronicos Digitales)
+Tarjeta: Cyclone V GX Starter Kit (5CGXFC5C6F27C7). Quartus Prime Lite 18.1 y ModelSim-Intel.
+El codigo es VHDL-93 puro: tambien se simula en GHDL o en el simulador de Vivado.
+
+  27_Z1_cache           Cache de mapeo directo y localidad de referencia
+  28_Z2_memoria_virtual  Memoria virtual con tabla de paginas y TLB
+  29_Z3_dram           RAM dinamica: modelo con retencion y controlador con refresco
+  30_Z4_risc           Procesador RISC de un ciclo para comparar con la SAP-1 y el 6502
+
+En cada carpeta:
+  1. Simular primero: en la ventana Transcript de ModelSim,  cd <carpeta>  y  do sim_*.do
+     Debe aparecer el mensaje "TODO CORRECTO".
+  2. Abrir el .qpf en Quartus, compilar y programar output_files/*.sof con el USB-Blaster.
+  3. Seguir la tabla de pruebas del apendice Z en el manual.
+
+Estado: el codigo se escribio y se reviso contra modelos ciclo a ciclo en Python, pero no se ha
+compilado en Quartus ni simulado en ModelSim. La primera corrida de cada sim_*.do es la prueba.
+
+Para GitHub: subir las cuatro carpetas a la raiz del repositorio, junto a 00 a 26, y agregarlas
+tambien a Archivo.zip. Las ligas del Apendice Z del manual (v13) apuntan a esas carpetas.
