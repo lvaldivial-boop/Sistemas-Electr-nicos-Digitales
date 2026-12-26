@@ -1,0 +1,7 @@
+Z.4 RISC FRENTE A CISC
+Archivos: programa_pkg.vhd (programa en la ROM y formato de instrucciones), risc8.vhd (procesador
+de un ciclo), risc_top.vhd (tarjeta), tb_risc.vhd, sim_risc.do.
+Simulacion: do sim_risc.do  ->  M[20] = 74 en 28 ciclos, "TODO CORRECTO".
+Tarjeta: KEY[0] reinicia. SW[5] = 1 paso a paso con KEY[1]. LEDR: SW[4] = 1 ciclos; si no,
+SW[3] = 1 resultado M[20]; si no, registro r(SW[2..0]). LEDG[0] = HALT.
+Para cambiar el programa se edita programa_pkg.vhd y se vuelve a simular.
