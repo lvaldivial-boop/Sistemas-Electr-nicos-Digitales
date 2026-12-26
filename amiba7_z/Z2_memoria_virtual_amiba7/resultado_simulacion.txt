@@ -1,0 +1,9 @@
+Resultado de referencia del banco de pruebas, obtenido con un modelo ciclo a ciclo
+que reproduce los procesos del VHDL (ver Apendice Z del manual). En ModelSim o en
+el simulador de Vivado deben aparecer los mismos mensajes.
+
+# ** Note: Patron 0: TLB aciertos 252, TLB fallos 4, fallos de pagina 4, ciclos 1968
+# ** Note: Patron 1: TLB aciertos 224, TLB fallos 32, fallos de pagina 32, ciclos 10368
+# ** Note: Patron 2: TLB aciertos 240, TLB fallos 16, fallos de pagina 3, ciclos 1681
+# ** Note: Patron 3: TLB aciertos 0, TLB fallos 256, fallos de pagina 3, ciclos 1921
+# ** Note: TODO CORRECTO: TLB, fallos de pagina y ciclos coinciden en los cuatro patrones

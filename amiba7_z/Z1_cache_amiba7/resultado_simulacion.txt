@@ -1,0 +1,9 @@
+Resultado de referencia del banco de pruebas, obtenido con un modelo ciclo a ciclo
+que reproduce los procesos del VHDL (ver Apendice Z del manual). En ModelSim o en
+el simulador de Vivado deben aparecer los mismos mensajes.
+
+# ** Note: Patron 0: aciertos 192, fallos 64, ciclos 1152
+# ** Note: Patron 1: aciertos 240, fallos 16, ciclos 672
+# ** Note: Patron 2: aciertos 0, fallos 256, ciclos 3072
+# ** Note: Patron 3: aciertos 192, fallos 64, ciclos 1152
+# ** Note: TODO CORRECTO: los cuatro patrones dan los aciertos, fallos y ciclos esperados

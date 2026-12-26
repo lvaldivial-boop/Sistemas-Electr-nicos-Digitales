@@ -1,0 +1,98 @@
+APENDICE Z EN LA AMIBA 7 CON LCD 16x2 - INSTRUCCIONES
+Manual de practicas de Sistemas Electronicos Digitales (UACM), Apendice Z, v14.
+
+CARPETAS
+  Z1_cache_amiba7             Z.1 Memoria cache de mapeo directo
+  Z2_memoria_virtual_amiba7   Z.2 Memoria virtual con TLB
+  Z3_dram_amiba7              Z.3 RAM dinamica con refresco
+  Z4_risc_amiba7              Z.4 Procesador RISC de un ciclo
+Cada carpeta es independiente:
+  src/           todo el VHDL (diseno, display, LCD y nivel superior *_amiba7_top.vhd)
+  sim/           banco de pruebas
+  constraints/   pines de la AMIBA 7 (manual Rev B; los mismos del SAP-1, Apendice I)
+  create_project.tcl, simular.tcl, generar_bitstream.tcl
+  resultado_simulacion.txt   lo que debe imprimir la simulacion
+  LEEME.txt      controles de la tarjeta y lo que debe mostrar la LCD
+
+LO QUE SE NECESITA
+  - AMIBA 7 de INTESC (Spartan-7 xc7s25csga225-1) con su cable USB y la LCD 16x2
+    conectada en el puerto P5 (bus de 8 bits).
+  - Vivado (la edicion gratuita incluye la Spartan-7).
+  - INTegra 6.3.1 de INTESC, o el Hardware Manager de Vivado, para cargar el .bit.
+
+PASO 1. COPIAR LA CARPETA
+  Copie la carpeta de la practica a una ruta sin espacios ni acentos, por ejemplo
+  C:/sed/Z1_cache_amiba7. Vivado falla con rutas que tienen espacios.
+
+PASO 2. CREAR EL PROYECTO
+  Abra Vivado. En la consola Tcl (abajo de la ventana principal) escriba, con
+  diagonales normales aunque sea Windows:
+      cd C:/sed/Z1_cache_amiba7
+      source create_project.tcl
+  El script crea vivado/<nombre>.xpr con los archivos, los pines y el banco de
+  pruebas ya configurados. Tarda unos segundos.
+
+PASO 3. SIMULAR (SIEMPRE ANTES DE LA TARJETA)
+  En el Flow Navigator: SIMULATION > Run Simulation > Run Behavioral Simulation,
+  o en la consola Tcl:  source simular.tcl
+  Vivado compila y corre el tiempo ya configurado (200 us en Z.1). En la consola
+  Tcl aparecen los mensajes "Note:" del banco de pruebas; deben coincidir con
+  resultado_simulacion.txt y terminar con "TODO CORRECTO".
+  Para ver mas senales: en la ventana Scope elija el bloque, arrastre las senales a
+  la forma de onda, y en la consola escriba  restart  y  run 200 us.
+  Si aparece "FALLO" o un mensaje ERROR, no se programa la tarjeta.
+
+PASO 4. GENERAR EL BITSTREAM
+  Flow Navigator: PROGRAM AND DEBUG > Generate Bitstream (acepte que corra la
+  sintesis y la implementacion), o en la consola Tcl:  source generar_bitstream.tcl
+  Tarda de 2 a 5 minutos. El archivo queda en
+      vivado/<nombre>.runs/impl_1/<nombre>.bit
+  Revise el resumen de tiempos (Timing Summary): WNS debe ser positivo.
+
+PASO 5. PROGRAMAR LA AMIBA 7
+  Opcion A, INTegra 6.3.1: conecte la tarjeta por USB, elija la AMIBA 7, abra el .bit
+  y programe.
+  Opcion B, Vivado: Open Hardware Manager > Open Target > Auto Connect >
+  Program Device, y elija el .bit.
+
+PASO 6. PROBAR
+  Siga el LEEME.txt de la carpeta: PB1 reinicia (mientras se oprime) y, al soltarlo,
+  corre la prueba. La LCD muestra todos los resultados a la vez; el display de
+  4 digitos muestra el valor que se elija con los interruptores.
+
+IMPORTANTE
+  - Los interruptores van al reves de su nombre: sw(0) es SW8 y sw(7) es SW1.
+  - SW1 = 1 muestra el display en hexadecimal; en decimal, un valor mayor que 9999
+    se ve como "----".
+  - La LCD tarda 50 ms en encender despues de programar. Si se ve en blanco o con
+    cuadros, ajuste el contraste con el potenciometro de la LCD.
+  - Los botones de la AMIBA 7 dan '1' al oprimirse (resistencia de bajada).
+
+SI ALGO FALLA
+  - "cannot find design unit" al simular: el proyecto no se creo desde la carpeta
+    correcta; vuelva a hacer el paso 2.
+  - Advertencias "set_false_path: no valid objects": se pueden ignorar.
+  - La LCD no muestra nada pero el display si: revise el conector P5 y el contraste.
+  - Los resultados no coinciden con la simulacion: compruebe que el patron en SW8 y
+    SW7 es el que cree y vuelva a oprimir y soltar PB1.
+
+ESTADO
+  El diseno se reviso con un modelo ciclo a ciclo y los bancos de prueba dan
+  "TODO CORRECTO" en ese modelo. Esta version para la AMIBA 7 todavia no se ha
+  compilado en Vivado ni probado en la tarjeta: los pasos 3 a 6 son esa prueba.
+
+SIMULACION EN MODELSIM (en lugar de Vivado)
+Cada carpeta trae dos archivos .do:
+  sim_cache.do / sim_vm.do / sim_dram.do / sim_risc.do
+      compila el nucleo y el banco de pruebas, abre las formas de onda y
+      corre la simulacion. Al final Transcript dice "TODO CORRECTO".
+  compilar_todo.do
+      compila todos los archivos de src/ (incluido el top de la AMIBA 7)
+      solo para revisar la sintaxis; no simula.
+Pasos:
+  1. Abrir ModelSim (sirve el ModelSim de Intel/Altera Starter Edition).
+  2. File > Change Directory... y elegir la carpeta de la practica,
+     por ejemplo Z1_cache_amiba7 (la que contiene src/ y sim/).
+  3. En la ventana Transcript escribir:   do sim_cache.do
+  4. Revisar los mensajes Note del banco de pruebas y la ventana Wave.
+Tiempos de simulacion: Z1 200 us, Z2 400 us, Z3 400 us, Z4 1 us.

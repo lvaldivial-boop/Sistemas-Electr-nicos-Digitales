@@ -1,0 +1,26 @@
+Z.1 MEMORIA CACHE DE MAPEO DIRECTO - AMIBA 7 con LCD 16x2
+Pasos generales: ver 00_INSTRUCCIONES_AMIBA7.txt
+  cd <esta carpeta>   ;   source create_project.tcl   ;   source simular.tcl
+  source generar_bitstream.tcl   ;   programar el .bit con INTegra o el Hardware Manager
+
+SIMULACION (tb_cache, 200 us)
+  Debe imprimir lo mismo que resultado_simulacion.txt y terminar con TODO CORRECTO.
+
+CONTROLES
+  PB1 (pb0)          reinicio mientras se oprime; al soltarlo corre el patron
+  SW8 y SW7 (sw1..0) patron: 00, 01, 10 u 11
+  SW6 y SW5 (sw3..2) display: 00 aciertos, 01 fallos, 10 tasa en %, 11 ciclos
+  SW1 (sw7)          1 = display en hexadecimal
+  LED8               termino el recorrido
+
+LO QUE DEBE MOSTRAR LA LCD
+  Patron  Linea 1            Linea 2
+  00      CACHE P0  T:075%   A192 F064 C01152
+  01      CACHE P1  T:093%   A240 F016 C00672
+  10      CACHE P2  T:000%   A000 F256 C03072
+  11      CACHE P3  T:075%   A192 F064 C01152
+  A = aciertos, F = fallos, C = ciclos, T = tasa de aciertos
+
+Simulacion en ModelSim: File > Change Directory a esta carpeta y en Transcript
+  do sim_cache.do
+(compilar_todo.do revisa tambien la sintaxis del top de la AMIBA 7)

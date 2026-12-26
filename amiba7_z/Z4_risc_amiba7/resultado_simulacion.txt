@@ -1,0 +1,6 @@
+Resultado de referencia del banco de pruebas, obtenido con un modelo ciclo a ciclo
+que reproduce los procesos del VHDL (ver Apendice Z del manual). En ModelSim o en
+el simulador de Vivado deben aparecer los mismos mensajes.
+
+# ** Note: M[20] = 74, r3 = 74, ciclos = 28
+# ** Note: TODO CORRECTO: resultado y ciclos esperados, una instruccion por ciclo
