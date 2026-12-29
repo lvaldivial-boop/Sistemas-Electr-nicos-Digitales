@@ -2,7 +2,7 @@ Práctica 0 · Del esquemático al VHDL: sumador de 4 bits
 =======================================================
 
 Tarjeta:      Cyclone V GX Starter Kit
-Video:        pendiente de grabar
+Video:        https://youtu.be/J0H0GOUqtWo
 Manual:       Práctica 0 (p. 6)
 
 ARCHIVOS
