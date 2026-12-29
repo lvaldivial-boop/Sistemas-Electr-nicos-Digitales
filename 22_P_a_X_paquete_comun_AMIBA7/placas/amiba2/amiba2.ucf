@@ -1,7 +1,7 @@
 # amiba2.ucf : pines de top_amiba2 (practicas P a W) en la AMIBA 2
 # Spartan-6 XC6SLX9 FTG256. Pines del manual AMIBA 2 Rev C, los mismos del
 # apendice A. Comprobados en hardware: reloj, PB1, S1..S8, LED verdes y LCD.
-# Sin comprobar: LED rojo de D1 y UART.
+# Sin comprobar: UART.
 
 NET "clk" LOC = E7 | IOSTANDARD = LVCMOS33;
 NET "clk" TNM_NET = "clk";
