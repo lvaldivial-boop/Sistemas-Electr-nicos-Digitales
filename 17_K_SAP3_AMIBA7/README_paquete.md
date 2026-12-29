@@ -195,4 +195,4 @@ Debe terminar con `OK: 0640H, 200 x 150 = 7530H y mensaje SAP-3 AMIBA7`.
   - Los 233 códigos pasan bien por el ensamblador y el desensamblador, de ida y de regreso.
   - `python3 sap3ref.py --vhdl` vuelve a generar `src/sap3_pkg.vhd`.
 - **`tools/vhdl_mirror.py`** copia en Python, rama por rama, el proceso de `sap3_cpu.vhd`. Lo compara con el modelo en 3072 casos al azar y en los programas de ejemplo, y en todos coincide estado por estado.
-- **Pendiente:** el VHDL todavía no se ha sintetizado ni simulado en Vivado, ni se ha probado en la tarjeta. Los módulos de UART, FIFO, LCD, displays y botones son los mismos que ya funcionan en el SAP-1.
+- **Comprobado en la AMIBA 7:** el proyecto se simuló y se sintetizó en Vivado, y se probó en la tarjeta. Los módulos de UART, FIFO, LCD, displays y botones son los mismos del SAP-1.
