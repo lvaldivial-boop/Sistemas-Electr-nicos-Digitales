@@ -2,10 +2,10 @@
 -- Direccion de escritura 0x72. Entrada: RGB 4:4:4 de 8 bits con DE y
 -- sincronias separadas. Modo DVI (reg 0xAF = 0x04): no requiere InfoFrames.
 -- Para HDMI con InfoFrames usar 0xAF = 0x06.
--- Secuencia atribuida a Analog Devices y usada en proyectos para
+-- Escrito con ayuda de IA. Secuencia atribuida a Analog Devices y usada en proyectos para
 -- ADV7513; fuente exacta sin identificar. Los registros 0x98, 0x9A,
 -- 0x9C, 0x9D, 0xA2, 0xA3 y 0xE0 coinciden con la guia de
--- programacion del ADV7513 (sec. 4.2.9). Probada en la tarjeta C5G.
+-- programacion (sec. 4.2.9).
 library ieee;
 use ieee.std_logic_1164.all;
 
