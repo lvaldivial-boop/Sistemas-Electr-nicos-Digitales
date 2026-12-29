@@ -1,7 +1,7 @@
 -- top_amiba2.vhd : envoltura de la AMIBA 2 (Spartan-6 XC6SLX9, ISE 14.7) para
 -- las practicas P a W.
--- La AMIBA 2 no tiene display de 7 segmentos con pines comprobados en este
--- manual y solo PB1 esta comprobado, asi que:
+-- En la AMIBA 2 esta version no usa los displays de 7 segmentos
+-- y de los pulsadores solo PB1 esta comprobado, asi que:
 --   * el LCD 16x2 del puerto P3 (el mismo del apendice A, comprobado en
 --     hardware) muestra el texto que arma cada practica (lcd1, lcd2);
 --     hex no se usa en esta tarjeta;
