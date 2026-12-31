@@ -1,4 +1,7 @@
 Apéndice N - Máquina dispensadora de refresco en la DE10-Lite (MAX 10)
+Problema, decodificador, algoritmo y diagrama de estados adaptados de 
+Schnadower, I.(2000).Circuitos lógicos y computadoras II:Diseño de 
+Controladores, pp.23-24 .UAM Azcapotzalco
 
 Quartus en Windows: abrir refresco_de10lite.qpf, Start Compilation (Ctrl+L) y
 Tools > Programmer con output_files/refresco_de10lite.sof (USB-Blaster, JTAG).
