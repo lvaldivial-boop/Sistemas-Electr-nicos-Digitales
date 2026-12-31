@@ -1,0 +1,43 @@
+CÓMO REPRODUCIR LAS PRÁCTICAS
+=============================
+
+0. En GitHub: Code > Download ZIP. Descomprímelo en una carpeta propia y vacía (por ejemplo Documentos/SED o C:/SED),
+   no dentro de otra carpeta con archivos. Cada práctica queda en su carpeta.
+
+1. Orden de trabajo en todas las prácticas
+   a) Lee el LEEME.txt de la carpeta.
+   b) Simula primero en ModelSim con el .do indicado y espera el mensaje OK o TODO CORRECTO.
+   c) Sintetiza con la herramienta de la tarjeta (abajo) y programa.
+   d) Prueba en la tarjeta como dice la sección «Probar en la tarjeta».
+
+2. Simulación (todas las tarjetas): ModelSim Intel FPGA Starter 10.5b o Questa
+   File > Change Directory... a la carpeta que dice el LEEME y en el Transcript:  do archivo.do
+   Los bancos de prueba (_tb) y los .do NUNCA se agregan a Quartus, Vivado o ISE.
+
+3. Cyclone V GX Starter Kit (sesiones 7 a 12, apéndices B, L y M) · Quartus Prime Lite 18.1
+   File > Open Project > el .qpf de la carpeta. El .qsf ya trae dispositivo (5CGXFC5C6F27C7),
+   archivos y pines tomados de las tablas del manual. Processing > Start Compilation y
+   Tools > Programmer con el USB-Blaster (.sof en output_files/). En macOS se puede programar
+   con openFPGALoader (ver listados de los apéndices L, M y N).
+
+4. DE10-Lite (apéndice N) · Quartus Prime Lite: igual que la Cyclone V, con su propio .qpf.
+
+5. AMIBA 7, Spartan-7 XC7S25 (apéndices D a K, N, O, P a X, Z y AA) · Vivado 2020.1
+   Copia la carpeta a una ruta corta sin espacios (C:/practica). Consola Tcl:
+       cd C:/practica
+       source crear_proyecto.tcl        (create_project.tcl en I, J y K)
+   Genera el bitstream y grábalo con INTegra. Joystick: arriba = PB1 (reset),
+   izquierda = PB2, abajo = PB3. SW1 es el switch de la derecha.
+
+6. AMIBA 2, Spartan-6 XC6SLX9 FTG256 (apéndices A, C, G y versión de H) · ISE 14.7
+   New Project (Spartan6, XC6SLX9, FTG256, velocidad del chip), agrega los .vhd que no son _tb
+   y el .ucf, Set as Top Module y Generate Programming File. Graba con INTegra o iMPACT.
+
+7. Terminal serie (sesiones 7 y 12, apéndices C, H a K, T, W, X)
+   PuTTY: Connection type = Serial, el COM de la tarjeta, 115200 (o la velocidad del LEEME),
+   8 bits, sin paridad, 1 stop, Flow control = None. Pegar un programa: clic derecho.
+
+8. Python 3 (herramientas de los apéndices H, K, T, W y X): python3 o py en Windows.
+   Algunas necesitan pyserial:  python3 -m pip install pyserial
+
+Si algo no coincide con el LEEME o el manual, anota el mensaje exacto de la herramienta.
