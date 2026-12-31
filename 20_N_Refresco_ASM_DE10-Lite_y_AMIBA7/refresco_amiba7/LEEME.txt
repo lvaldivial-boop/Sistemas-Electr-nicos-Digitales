@@ -1,4 +1,7 @@
 Apéndice N - Máquina dispensadora de refresco en la AMIBA 7 con LCD (Vivado)
+Problema, decodificador, algoritmo y diagrama de estados adaptados de 
+Schnadower, I.(2000).Circuitos lógicos y computadoras II:Diseño de 
+Controladores, pp.23-24 .UAM Azcapotzalco
 
 Vivado en Windows, consola Tcl:
   cd C:/refresco_amiba7          (ruta corta, sin espacios)
