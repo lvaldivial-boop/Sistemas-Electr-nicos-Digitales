@@ -1,0 +1,50 @@
+APÉNDICE AA. PARÁMETROS ELÉCTRICOS (AMIBA 7 Rev B, Vivado)
+Manual de prácticas, páginas 378 a 385.
+
+ARCHIVOS
+  param_elec.vhd      Señales de prueba (nivel superior)
+  param_elec.xdc      Pines de la tarjeta
+  tb_param_elec.vhd   Banco de prueba (entidad tb)
+  tb_retardo_74ls04.vhd, sim_retardo.do
+                      Retardo de cinco 74LS04 en ModelSim
+  crear_proyecto.tcl  Crea el proyecto y genera el bitstream
+
+EN VIVADO
+  1. Descomprime la carpeta en una ruta corta, sin acentos ni espacios.
+  2. Tools > Run Tcl Script... y elige crear_proyecto.tcl.
+  3. Espera el mensaje "LISTO: se genero param_elec.bit".
+  4. Carga param_elec.bit en la tarjeta (INTegra o Hardware Manager).
+
+SIN EL SCRIPT
+  Crea un proyecto RTL con la parte xc7s25csga225-1. Agrega param_elec.vhd
+  como fuente, param_elec.xdc como restricción y tb_param_elec.vhd solo
+  para simulación. Después, Generate Bitstream.
+
+SIMULACIÓN (opcional)
+  Run Simulation > Run Behavioral Simulation. Si se detiene antes de
+  terminar, pulsa Run All. Debe aparecer "TODO CORRECTO".
+
+RETARDO DEL 74LS04 EN MODELSIM (parte C)
+  File > Change Directory a esta carpeta y escribe: do sim_retardo.do
+  Usa los retardos de la hoja de datos: el resultado es calculado y no
+  sustituye la medición de la Tabla AA.6 con osciloscopio.
+
+CONEXIONES EN EL PUERTO P1
+  P1 son los pines macho de la cara inferior de la tarjeta; sus rótulos
+  (5V, 3V3, GND, R5, N2...) están en la cara superior. El conector de
+  huecos lleva otras señales.
+  Pin 2   3.3 V
+  Pin 3   Tierra
+  Pin 4   GPIO0: copia a SW1, DRIVE de 12 mA
+  Pin 5   GPIO1: copia a SW1, DRIVE de 4 mA
+  Pin 6   GPIO2: onda cuadrada de 1 MHz
+
+PRECAUCIÓN
+  - No conectes 5 V ni una salida de 5 V a un pin de la tarjeta.
+  - Usa la resistencia de 330 ohms solo en GPIO0.
+  - Cambia las conexiones con las fuentes apagadas y une las tierras.
+
+ESTADO
+  Simulado en GHDL y ModelSim, compilado en Vivado y probado en la
+  AMIBA 7. Partes A y B medidas (Tablas AA.7 y AA.8 del manual).
+  Pendiente: medir la parte C con osciloscopio.
