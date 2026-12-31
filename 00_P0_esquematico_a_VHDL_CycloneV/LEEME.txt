@@ -1,0 +1,40 @@
+Práctica 0 · Del esquemático al VHDL: sumador de 4 bits
+=======================================================
+
+Tarjeta:      Cyclone V GX Starter Kit
+Video:        https://youtu.be/J0H0GOUqtWo
+Manual:       Práctica 0 (p. 6)
+
+ARCHIVOS
+  full_adder.vhd        celda de 1 bit (Figura 0.1)
+  sumador4_rtl.vhd      sumador de 4 bits por comportamiento
+  sumador4_top.vhd      sumador de 4 bits estructural (entidad superior)
+  tb_full_adder.vhd, sim_full_adder.do    simulación de la celda
+  tb_sumador4.vhd, sim_sumador4.do        simulación exhaustiva
+  sumador4.qpf, sumador4.qsf              proyecto de Quartus con los pines
+  full_adder.bsf, sumador4_bdf.bdf        símbolo y esquemático (Figura 0.2)
+  Los archivos tb_ y .do son solo para simular: no se agregan al proyecto.
+  fa_esq.bdf y sumador4_esq.bdf los dibuja el estudiante en el paso 1.
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige esta misma carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_full_adder.do
+        do sim_sumador4.do
+     Si el segundo pregunta si se cierra la simulación anterior, contesta que sí.
+  3. Resultado esperado:
+        TODO CORRECTO: full_adder paso las 8 combinaciones
+        TODO CORRECTO: 512 combinaciones
+
+SINTETIZAR Y PROGRAMAR (Quartus Prime Lite 18.1)
+  1. File > Open Project... y elige sumador4.qpf.
+  2. Processing > Start Compilation.
+  3. Tools > Programmer: USB-Blaster, JTAG, output_files/sumador4.sof y Start.
+  4. Para el paso 5, abre sumador4_bdf.bdf y elige Project > Set as Top-Level Entity.
+
+PROBAR EN LA TARJETA (A = SW[3..0], B = SW[7..4])
+  A     B     KEY[1]        LEDR[4..0]
+  0101  0011  sin oprimir   01000
+  1111  0001  sin oprimir   10000
+  1001  0111  oprimido      10001
+  1111  1111  oprimido      11111
