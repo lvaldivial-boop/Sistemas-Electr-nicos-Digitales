@@ -2,8 +2,8 @@ Apéndice W (extra) · BASIC para 6502 en la W65C816SXB (ecuación cuadrática)
 ===========================================================================
 
 Tarjeta:      W65C816SXB de WDC (Mac o Windows)
-Video:        https://youtu.be/uxozqSi7g_M
-Manual:       manual de prácticas v9, Apéndice W (extra)
+Video:        esta carpeta no tiene video propio
+Manual:       manual de prácticas, Apéndice W (extra)
 
 ARCHIVOS
   (esta carpeta): LEEME_MAC.txt, asm65.py, basic65.s, basic_sxb.bin, basic_sxb.lst, basic_sxb.s, cuadratica.bas, emu6502.py, io_sxb.s, prueba_sxb.py, sxb_carga.py
@@ -15,4 +15,9 @@ USO
 
 PROBAR EN LA TARJETA
   RUN con A=2, B=3, C=-5: X1= 1 y X2=-2.5.
+  Probado en el simulador (prueba_sxb.py); falta probarlo en la tarjeta.
 
+CRÉDITOS
+  sxb_carga.py sigue el protocolo del monitor de WDC (WDCMON User Manual) y el Uploader de
+  Andrew Jacobs (dev65).
+  basic65.s es la versión para 6502 del BASIC de la computadora HC11 del apéndice H.
