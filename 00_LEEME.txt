@@ -6,6 +6,7 @@ sintetizar, programar y probar. COMO_REPRODUCIR.txt explica las herramientas de 
 
 Carpeta                                    Tarjeta
 ----------------------------------------------------------------------------------------------------
+00_P0_esquematico_a_VHDL_CycloneV          Cyclone V GX Starter Kit (práctica 0)
 01_S07_UART_CycloneV                       Cyclone V GX Starter Kit
 02_S08_CODEC_audio_CycloneV                Cyclone V GX Starter Kit
 03_S09_HDMI_video_CycloneV                 Cyclone V GX Starter Kit
