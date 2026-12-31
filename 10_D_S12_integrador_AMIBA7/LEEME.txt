@@ -1,0 +1,30 @@
+Apéndice D · AMIBA 7: Integrador UART + memoria (sesión 12)
+===========================================================
+
+Tarjeta:      AMIBA 7 (Spartan-7 XC7S25)
+Manual:       manual de prácticas, Apéndice D
+
+ARCHIVOS
+  (esta carpeta): amiba7_s12.xdc, amiba7_s12_top.vhd, crear_proyecto.tcl, mem_ctrl.vhd, mem_uart.vhd, uart_rx.vhd, uart_tx.vhd
+  sim/: sim_s12.do, tb_s12.vhd (solo para simular; no se agregan al proyecto)
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige la subcarpeta sim de esta carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_s12.do
+  3. Resultado esperado: el mensaje «tb_s12 OK».
+
+SINTETIZAR Y PROGRAMAR (Vivado 2020.1, Windows)
+  1. Copia esta carpeta a una ruta corta y sin espacios, por ejemplo C:/practica.
+  2. En Vivado abre la consola Tcl (abajo) y escribe:
+        cd C:/practica
+        source crear_proyecto.tcl
+  3. Da Generate Bitstream.
+  4. Graba el .bit (busca en vivado_proj/*.runs/impl_1/).
+
+PROBAR EN LA TARJETA
+  Terminal serie (PuTTY) a 115200 8N1. PB1 = reset.
+  Comandos: T (prueba completa), 0 a 3 (patrón), F (falla), S (estado), R<dir>,
+  W<dir>,<dato> y ? (ayuda). Ejemplo: W1F3A,BEEF y Enter; luego R1F3A y Enter.
+  Direcciones válidas: 0000 a FFFF. Escribe un comando a la vez y espera la respuesta.
+  LED1 = prueba en curso, LED2 = PASS, LED3 = FAIL, LED4 a LED8 = errores (5 bits bajos).

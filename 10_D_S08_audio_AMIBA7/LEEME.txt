@@ -1,0 +1,30 @@
+Apéndice D · AMIBA 7: Audio por el DAC SPI (sesión 8)
+=====================================================
+
+Tarjeta:      AMIBA 7 (Spartan-7 XC7S25)
+Manual:       manual de prácticas, Apéndice D
+
+ARCHIVOS
+  (esta carpeta): amiba7_s08.xdc, amiba7_s08_top.vhd, crear_proyecto.tcl, dac_spi.vhd, sine_rom.vhd
+  sim/: sim_s08.do, tb_s08.vhd (solo para simular; no se agregan al proyecto)
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige la subcarpeta sim de esta carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_s08.do
+  3. Resultado esperado: el mensaje «tb_s08 OK».
+
+SINTETIZAR Y PROGRAMAR (Vivado 2020.1, Windows)
+  1. Copia esta carpeta a una ruta corta y sin espacios, por ejemplo C:/practica.
+  2. En Vivado abre la consola Tcl (abajo) y escribe:
+        cd C:/practica
+        source crear_proyecto.tcl
+  3. Da Generate Bitstream.
+  4. Graba el .bit (busca en vivado_proj/*.runs/impl_1/).
+
+PROBAR EN LA TARJETA
+  La salida analógica está en P4, pin 24 (0 a 3.3 V). PB1 = reset.
+  SW2 y SW1 eligen la nota (262, 330, 392 y 440 Hz); SW3 sube una octava; SW4 = silencio.
+  Prueba con multímetro: SW8 arriba y SW7 abajo da 0 V; SW8 y SW7 arriba da cerca de 3.3 V.
+  Con osciloscopio se ve una senoidal de unos 1.2 Vpp centrada en 1.65 V. Para oírla usa
+  una bocina con amplificador; no conectes una bocina pasiva directamente al pin.

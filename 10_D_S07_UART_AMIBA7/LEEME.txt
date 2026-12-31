@@ -1,0 +1,31 @@
+Apéndice D · AMIBA 7: UART (sesión 7)
+=====================================
+
+Tarjeta:      AMIBA 7 (Spartan-7 XC7S25)
+Manual:       manual de prácticas, Apéndice D
+
+ARCHIVOS
+  (esta carpeta): amiba7_s07.xdc, amiba7_s07_top.vhd, crear_proyecto.tcl, uart_auto.vhd, uart_eco.vhd, uart_loop.vhd, uart_rx.vhd, uart_tx.vhd
+  sim/: sim_s07.do, tb_s07.vhd (solo para simular; no se agregan al proyecto)
+
+SIMULAR PRIMERO (ModelSim Intel Starter 10.5b o Questa)
+  1. File > Change Directory... y elige la subcarpeta sim de esta carpeta.
+  2. En la ventana Transcript escribe:
+        do sim_s07.do
+  3. Resultado esperado: el mensaje «fin tb_s07 eco ok».
+
+SINTETIZAR Y PROGRAMAR (Vivado 2020.1, Windows)
+  1. Copia esta carpeta a una ruta corta y sin espacios, por ejemplo C:/practica.
+  2. En Vivado abre la consola Tcl (abajo) y escribe:
+        cd C:/practica
+        source crear_proyecto.tcl
+  3. Da Generate Bitstream.
+  4. Graba el .bit (busca en vivado_proj/*.runs/impl_1/).
+
+PROBAR EN LA TARJETA
+  Terminal serie (PuTTY) a 115200 8N1 en el COM del FTDI. PB1 = reset.
+  crear_proyecto.tcl deja VARIANTE=2 (eco). Para depurar cambia ese número:
+    0 = lazo UART_TX <= UART_RX: lo que escribes regresa. Prueba el cable y los pines.
+    1 = envía la letra A cada 0.5 s. Prueba solo el transmisor.
+    2 = eco; los LED muestran el último byte recibido y PB2 envía el byte de SW8..SW1.
+  Si no hay eco, intercambia R11 y N11 en amiba7_s07.xdc.
