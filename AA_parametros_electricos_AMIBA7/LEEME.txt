@@ -26,8 +26,10 @@ SIMULACIÓN (opcional)
 
 RETARDO DEL 74LS04 EN MODELSIM (parte C)
   File > Change Directory a esta carpeta y escribe: do sim_retardo.do
-  Usa los retardos de la hoja de datos: el resultado es calculado y no
-  sustituye la medición de la Tabla AA.6 con osciloscopio.
+  Usa los retardos de la hoja de datos del SN74LS04 (Texas Instruments,
+  SDLS029C; 5 V, 25 °C y 15 pF): tPLH de 9 ns y tPHL de 10 ns típicos,
+  15 ns como máximo. Resultado de los cinco inversores: 48 y 47 ns
+  típicos, 75 ns máximo. Es una simulación, no una medición.
 
 CONEXIONES EN EL PUERTO P1
   P1 son los pines macho de la cara inferior de la tarjeta; sus rótulos
@@ -47,4 +49,4 @@ PRECAUCIÓN
 ESTADO
   Simulado en GHDL y ModelSim, compilado en Vivado y probado en la
   AMIBA 7. Partes A y B medidas (Tablas AA.7 y AA.8 del manual).
-  Pendiente: medir la parte C con osciloscopio.
+  Parte C: retardo obtenido por simulación en ModelSim.
