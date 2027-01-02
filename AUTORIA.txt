@@ -1,0 +1,105 @@
+AUTORÍA Y CRÉDITOS DEL CÓDIGO
+Prácticas de Sistemas Electrónicos Digitales
+=============================================
+
+Autor:        Mtro. Luis de Jesús Valdivia López
+              Universidad Autónoma de la Ciudad de México (UACM), plantel Casa Libertad
+Proyecto:     Año sabático 2026-I/2026-II, oficio UACM/CCT/CAS/035/2025
+Repositorio:  https://github.com/lvaldivial-boop/Sistemas-Electr-nicos-Digitales
+
+El autor agradece a la Universidad Autónoma de la Ciudad de México el año sabático
+en el que se realizó este trabajo.
+
+
+1. USO DE INTELIGENCIA ARTIFICIAL
+
+Se usaron herramientas de inteligencia artificial (IA) como apoyo en estas tareas:
+
+  - Escritura y adaptación de código en casi todas las carpetas, y revisión de su sintaxis
+    (VHDL, Verilog, ensamblador, BASIC y Python).
+  - Verificación de algoritmos y contraste de las simulaciones hechas en ModelSim.
+  - Aplicaciones de comunicación por UART.
+  - Programación de las tarjetas desde una Mac: Vivado y Quartus en una máquina virtual (UTM) y
+    carga por USB con openFPGALoader, como alternativa a INTegra y al programador de Quartus.
+  - Rediseño de esquemáticos y figuras.
+  - Redacción de partes del manual, guiones, revisión de citas y
+    referencias.
+
+El autor propuso las prácticas, revisó el contenido, probó en las tarjetas los diseños que el
+manual indica como comprobados, hizo las mediciones y es responsable de todo ello.
+
+Sin probar en la tarjeta: 25_W y 26_W (W65C816SXB); el BASIC de 26_W se probó en simulador.
+
+
+2. CÓDIGO DE TERCEROS INCLUIDO EN ESTE REPOSITORIO
+
+  09_C   uart_tx.vhd y uart_rx.vhd: Nandland (https://nandland.com), tal como vienen
+         en el proyecto BYOC-24.
+
+
+3. CÓDIGO DE TERCEROS QUE SE USA PERO NO SE INCLUYE
+
+  09_C   Procesador BYOC-24 y Tiny BASIC Extended: Richard Whipple
+         (https://github.com/rbwhipple/BYOC-24, https://www.whippleway.com). La carpeta
+         contiene la adaptación a la AMIBA 2; byoc24_core.vhd y byoc_rom_pkg.vhd no se
+         incluyen, en espera del permiso del autor.
+  22_P_a_X/W_65c02 y 24_W
+         Núcleo 6502 (cpu.v y ALU.v): Arlet Ottens
+         (https://github.com/Arlet/verilog-6502). Se descarga aparte.
+
+
+4. DISEÑOS PROPIOS QUE PARTEN DE UNA OBRA PUBLICADA
+
+El código es una realización de circuitos o problemas descritos en estas obras:
+
+  14_H   Arquitectura de la computadora 68HC11 microprogramada y programas ejemplo_libro1,
+         ejemplo_libro2 y programas/libro/: tomados o adaptados de Savage, J., y Vázquez, G.
+         (2005). Diseño de microprocesadores. Facultad de Ingeniería, UNAM.
+  15_I, 16_J, 17_K
+         Computadoras SAP-1, SAP-2 y SAP-3: Malvino, A. P., y Brown, J. A. (1993). Digital
+         computer electronics (3.ª ed.), caps. 10, 11 y 12. Glencoe/McGraw-Hill.
+  20_N   Problema, algoritmo y diagrama de estados de la máquina dispensadora: Schnadower, I.
+         (2000). Circuitos lógicos y computadoras II: Diseño de controladores, pp. 23-24.
+         UAM Azcapotzalco.
+  21_O, 22_P_a_X (S_555) y apéndice BB del manual
+         Circuitos y materiales del reloj con 555 y de los módulos de la SAP-1 en protoboard:
+         Ben Eater, Build an 8-bit computer (https://eater.net/8bit). El medidor de frecuencia,
+         la emulación en VHDL y la ALU con 74LS181 son de este proyecto.
+
+
+5. DATOS TÉCNICOS TOMADOS DE FABRICANTES Y OTROS PROYECTOS
+
+  Circuitos integrados (TTL 74LS y 74S, 555, memorias, convertidores, LCD y otros): niveles,
+         corrientes, tablas de función y retardos tomados de las hojas de datos de Texas
+         Instruments, Hitachi, Microchip, Analog Devices, ISSI, FTDI, onsemi y Western Design
+         Center. La lista completa está en el manual, pp. 374 y 375.
+  AA     Retardo del 74LS04: simulado en ModelSim con los parámetros de la hoja de datos de
+         Texas Instruments (SDLS029C); no se midió en el circuito.
+  	 Pines de las tarjetas: manuales de Terasic (Cyclone V GX Starter Kit y DE10-Lite) y de
+  	 Intesc (AMIBA 2 y AMIBA 7).
+  03_S09 hdmi_cfg.vhd: secuencia de registros atribuida a Analog Devices y usada en proyectos
+         para el ADV7513; fuente exacta sin identificar.
+  25_W y 26_W sxb_carga.py sigue el protocolo del monitor de WDC (WDCMON User Manual) y el 		 Uploader de Andrew Jacobs (dev65). Direcciones de la tarjeta: w65c816sxb-cdemo, de A. 		 Jacobs.
+
+
+6. PROYECTOS ANTERIORES
+
+  11_E   Contador segundero: proyecto propio de Quartus (contador.qar) hecho en AHDL,
+         traducido a VHDL. Tomó como referencia a Tocci et al. (2007).
+  13_G   Semáforo: adaptación a la AMIBA 2 del proyecto SEMAFORO_VHDL, desarrollado en las
+	clases de Sistemas Electrónicos Digitales de la UACM en 2024, a partir de ejercicios
+         propuestos por el autor.
+
+
+7. RESTO DE LAS CARPETAS
+
+El código de las demás carpetas se hizo para este proyecto, con las lecturas que cita cada
+práctica del manual y con el uso de IA descrito en el punto 1. No se tiene identificado en él
+código de terceros. Si alguien reconoce una fuente que falte, se agradece el aviso para
+agregar el crédito.
+
+
+8. CONDICIONES DE USO
+
+	La licencia del código propio está por definir.
+	El código y los diseños de terceros conservan las condiciones de sus autores.
